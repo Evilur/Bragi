@@ -95,46 +95,48 @@ public:
 
     template <typename T>
     [[nodiscard]]
-    static constexpr T ToInt(const char* string) noexcept;
+    static constexpr T ToInt(const char* string, bool& overflow) noexcept;
 
     template <typename T>
     [[nodiscard]]
     static constexpr T ToInt(
-        const char* string, const char*& after_ptr
-    ) noexcept;
-
-    template <typename T>
-    [[nodiscard]]
-    static constexpr T ToInt(
-        const char* string, uint32_t len
+        const char* string, const char*& after_ptr, bool& overflow
     ) noexcept;
 
     template <typename T>
     [[nodiscard]]
     static constexpr T ToInt(
-        const char* string, uint32_t len, const char*& after_ptr
+        const char* string, uint32_t len, bool& overflow
     ) noexcept;
 
     template <typename T>
     [[nodiscard]]
-    static constexpr T HexToInt(const char* string) noexcept;
+    static constexpr T ToInt(
+        const char* string, uint32_t len,
+        const char*& after_ptr, bool& overflow
+    ) noexcept;
+
+    template <typename T>
+    [[nodiscard]]
+    static constexpr T HexToInt(const char* string, bool& overflow) noexcept;
 
     template <typename T>
     [[nodiscard]]
     static constexpr T HexToInt(
-        const char* string, const char*& after_ptr
+        const char* string, const char*& after_ptr, bool& overflow
     ) noexcept;
 
     template <typename T>
     [[nodiscard]]
     static constexpr T HexToInt(
-        const char* string, uint32_t len
+        const char* string, uint32_t len, bool& overflow
     ) noexcept;
 
     template <typename T>
     [[nodiscard]]
     static constexpr T HexToInt(
-        const char* string, uint32_t len, const char*& after_ptr
+        const char* string, uint32_t len,
+        const char*& after_ptr, bool& overflow
     ) noexcept;
 
     [[nodiscard]]
@@ -167,6 +169,18 @@ public:
     static constexpr uint32_t Length(const char* string) noexcept;
 
 private:
+    template <typename T, uint32_t Base>
+    [[nodiscard]]
+    static constexpr T ToIntBase(
+        const char*& string, bool& overflow
+    ) noexcept;
+
+    template <typename T, uint32_t Base>
+    [[nodiscard]]
+    static constexpr T ToIntBase(
+        const char*& string, uint32_t len, bool& overflow
+    ) noexcept;
+
     static constexpr void Copy(
         char* const dest, const char* const src, const uint32_t size
     ) noexcept;
@@ -325,226 +339,43 @@ inline constexpr void String::ToUpper() noexcept {
 inline constexpr const char* String::CStr() const noexcept { return _string; }
 
 template <typename T>
-inline constexpr T String::ToInt(const char* string) noexcept {
-    /* Check for integer */
-    static_assert(std::is_integral_v<T>, "<T> must be the integer");
-
-    /* If the integer type is unsigned */
-    if constexpr (std::is_unsigned_v<T>) {
-        T result = 0;
-        while (*string >= '0' && *string <= '9') {
-            result *= 10;
-            result += *string - '0';
-            ++string;
-        }
-        return result;
-    /* If the integer type is signed */
-    } else {
-        using unsigned_t = std::make_unsigned_t<T>;
-        if (*string == '-') return -ToInt<unsigned_t>(string + 1);
-        return ToInt<unsigned_t>(string);
-    }
-}
+inline constexpr T String::ToInt(const char* string, bool& overflow)
+noexcept { return ToIntBase<T, 10>(string, overflow); }
 
 template <typename T>
 inline constexpr T String::ToInt(
-    const char* string, const char*& after_ptr
-) noexcept {
-    /* Check for integer */
-    static_assert(std::is_integral_v<T>, "<T> must be the integer");
-
-    /* If the integer type is unsigned */
-    if constexpr (std::is_unsigned_v<T>) {
-        T result = 0;
-        while (*string >= '0' && *string <= '9') {
-            result *= 10;
-            result += *string - '0';
-            ++string;
-        }
-        after_ptr = string;
-        return result;
-    /* If the integer type is signed */
-    } else {
-        using unsigned_t = std::make_unsigned_t<T>;
-        if (*string == '-') return -ToInt<unsigned_t>(string + 1, after_ptr);
-        return ToInt<unsigned_t>(string, after_ptr);
-    }
-}
+    const char* string, const char*& after_ptr, bool& overflow
+) noexcept { return ToIntBase<T, 10>(after_ptr = string, overflow); }
 
 template <typename T>
 inline constexpr T String::ToInt(
-    const char* string, uint32_t len
-) noexcept {
-    /* Check for integer */
-    static_assert(std::is_integral_v<T>, "<T> must be the integer");
-
-    /* If the integer type is unsigned */
-    if constexpr (std::is_unsigned_v<T>) {
-        T result = 0;
-        while (*string >= '0' && *string <= '9') {
-            result *= 10;
-            result += *string - '0';
-            ++string;
-            if (--len == 0) break;
-        }
-        return result;
-    /* If the integer type is signed */
-    } else {
-        using unsigned_t = std::make_unsigned_t<T>;
-        if (*string == '-') return -ToInt<unsigned_t>(string + 1, len - 1);
-        return ToInt<unsigned_t>(string, len);
-    }
-}
+    const char* string, uint32_t len, bool& overflow
+) noexcept { return ToIntBase<T, 10>(string, len, overflow); }
 
 template <typename T>
 inline constexpr T String::ToInt(
-    const char* string, uint32_t len, const char*& after_ptr
-) noexcept {
-    /* Check for integer */
-    static_assert(std::is_integral_v<T>, "<T> must be the integer");
-
-    /* If the integer type is unsigned */
-    if constexpr (std::is_unsigned_v<T>) {
-        T result = 0;
-        while (*string >= '0' && *string <= '9') {
-            result *= 10;
-            result += *string - '0';
-            ++string;
-            if (--len == 0) break;
-        }
-        after_ptr = string;
-        return result;
-    /* If the integer type is signed */
-    } else {
-        using unsigned_t = std::make_unsigned_t<T>;
-        if (*string == '-')
-            return -ToInt<unsigned_t>(string + 1, len - 1, after_ptr);
-        return ToInt<unsigned_t>(string, len, after_ptr);
-    }
-}
-
-template <typename T>
-inline constexpr T String::HexToInt(const char* string) noexcept {
-    /* Check for integer */
-    static_assert(std::is_integral_v<T>, "<T> must be the integer");
-
-    /* If the integer type is unsigned */
-    if constexpr (std::is_unsigned_v<T>) {
-        T result = 0;
-        for (;;) {
-            char c = *string;
-            if (c >= '0' && c <= '9') {
-                result *= 16;
-                result += c - '0';
-            } else if ((c |= 0x20) >= 'a' && c <= 'f') {
-                result *= 16;
-                result += c - 'a' + 10;
-            } else break;
-            ++string;
-        }
-        return result;
-    /* If the integer type is signed */
-    } else {
-        using unsigned_t = std::make_unsigned_t<T>;
-        if (*string == '-') return -HexToInt<unsigned_t>(string + 1);
-        return HexToInt<unsigned_t>(string);
-    }
-}
+    const char* string, uint32_t len, const char*& after_ptr, bool& overflow
+) noexcept { return ToIntBase<T, 10>(after_ptr = string, len, overflow); }
 
 template <typename T>
 inline constexpr T String::HexToInt(
-    const char* string, const char*& after_ptr
-) noexcept {
-    /* Check for integer */
-    static_assert(std::is_integral_v<T>, "<T> must be the integer");
-
-    /* If the integer type is unsigned */
-    if constexpr (std::is_unsigned_v<T>) {
-        T result = 0;
-        for (;;) {
-            char c = *string;
-            if (c >= '0' && c <= '9') {
-                result *= 16;
-                result += c - '0';
-            } else if ((c |= 0x20) >= 'a' && c <= 'f') {
-                result *= 16;
-                result += c - 'a' + 10;
-            } else break;
-            ++string;
-        }
-        after_ptr = string;
-        return result;
-    /* If the integer type is signed */
-    } else {
-        using unsigned_t = std::make_unsigned_t<T>;
-        if (*string == '-') return -HexToInt<unsigned_t>(string + 1, after_ptr);
-        return HexToInt<unsigned_t>(string, after_ptr);
-    }
-}
+    const char* string, bool& overflow
+) noexcept { return ToIntBase<T, 16>(string, overflow); }
 
 template <typename T>
 inline constexpr T String::HexToInt(
-    const char* string, uint32_t len
-) noexcept {
-    /* Check for integer */
-    static_assert(std::is_integral_v<T>, "<T> must be the integer");
-
-    /* If the integer type is unsigned */
-    if constexpr (std::is_unsigned_v<T>) {
-        T result = 0;
-        for (;;) {
-            char c = *string;
-            if (c >= '0' && c <= '9') {
-                result *= 16;
-                result += c - '0';
-            } else if ((c |= 0x20) >= 'a' && c <= 'f') {
-                result *= 16;
-                result += c - 'a' + 10;
-            } else break;
-            ++string;
-            if (--len == 0) break;
-        }
-        return result;
-    /* If the integer type is signed */
-    } else {
-        using unsigned_t = std::make_unsigned_t<T>;
-        if (*string == '-') return -HexToInt<unsigned_t>(string + 1, len - 1);
-        return HexToInt<unsigned_t>(string, len);
-    }
-}
+    const char* string, const char*& after_ptr, bool& overflow
+) noexcept { return ToIntBase<T, 16>(after_ptr = string, overflow); }
 
 template <typename T>
 inline constexpr T String::HexToInt(
-    const char* string, uint32_t len, const char*& after_ptr
-) noexcept {
-    /* Check for integer */
-    static_assert(std::is_integral_v<T>, "<T> must be the integer");
+    const char* string, uint32_t len, bool& overflow
+) noexcept { return ToIntBase<T, 16>(string, len, overflow); }
 
-    /* If the integer type is unsigned */
-    if constexpr (std::is_unsigned_v<T>) {
-        T result = 0;
-        for (;;) {
-            char c = *string;
-            if (c >= '0' && c <= '9') {
-                result *= 16;
-                result += c - '0';
-            } else if ((c |= 0x20) >= 'a' && c <= 'f') {
-                result *= 16;
-                result += c - 'a' + 10;
-            } else break;
-            ++string;
-            if (--len == 0) break;
-        }
-        after_ptr = string;
-        return result;
-    /* If the integer type is signed */
-    } else {
-        using unsigned_t = std::make_unsigned_t<T>;
-        if (*string == '-')
-            return -HexToInt<unsigned_t>(string + 1, len - 1, after_ptr);
-        return HexToInt<unsigned_t>(string, len, after_ptr);
-    }
-}
+template <typename T>
+inline constexpr T String::HexToInt(
+    const char* string, uint32_t len, const char*& after_ptr, bool& overflow
+) noexcept { return ToIntBase<T, 16>(after_ptr = string, len, overflow); }
 
 template <typename... Args>
 inline String String::Format(
@@ -630,6 +461,137 @@ inline constexpr uint32_t String::Length(const char* const string) noexcept {
         while (string[len]) ++len;
         return len;
     } else { return strlen(string); }
+}
+
+template <typename T, uint32_t Base>
+inline constexpr T String::ToIntBase(
+    const char*& string, bool& overflow
+) noexcept {
+    /* Check for integer */
+    static_assert(
+        std::is_integral_v<T> && !std::is_same_v<T, bool>,
+        "<T> must be an integer type other than bool"
+    );
+    static_assert(Base == 10 || Base == 16, "Unsupported base");
+
+    /* Get the limit */
+    using unsigned_t = std::make_unsigned_t<T>;
+    constexpr static unsigned_t max =
+        (unsigned_t)std::numeric_limits<T>::max();
+    unsigned_t limit = max;
+
+    /* For the signed type */
+    bool negative;
+    if constexpr (std::is_signed_v<T>) {
+        if (*string == '-') { ++string; ++limit; negative = true; }
+        else negative = false;
+    }
+
+    /* Reset the overflow */
+    overflow = false;
+
+    /* Save the result here */
+    unsigned_t result = 0;
+
+    for (;; ++string) {
+        /* Get the current char */
+        unsigned char c = (unsigned char)*string;
+
+        /* Save the digit here */
+        uint8_t digit;
+
+        /* Check for the numberic value */
+        if (c >= '0' && c <= '9') digit = c - '0';
+        else if constexpr (Base == 16) {
+            if ((c |= 0x20) >= 'a' && c <= 'f') digit = c - 'a' + 10;
+            else break;
+        } else break;
+
+        /* Check for the overflow */
+        if (result > (limit - digit) / Base) {
+            overflow = true;
+            break;
+        }
+
+        /* Update the result */
+        result = result * Base + digit;
+    }
+
+    /* If the value is negative */
+    if constexpr (std::is_signed_v<T>)
+        if (negative)
+            return overflow || result == limit ?
+                std::numeric_limits<T>::min() :
+                -(T)result;
+
+    /* Return the result */
+    return overflow ? max : (T)result;
+}
+
+template <typename T, uint32_t Base>
+inline constexpr T String::ToIntBase(
+    const char*& string, uint32_t len, bool& overflow
+) noexcept {
+    /* Check for integer */
+    static_assert(
+        std::is_integral_v<T> && !std::is_same_v<T, bool>,
+        "<T> must be an integer type other than bool"
+    );
+    static_assert(Base == 10 || Base == 16, "Unsupported base");
+
+    /* Get the limit */
+    using unsigned_t = std::make_unsigned_t<T>;
+    constexpr static unsigned_t max =
+        (unsigned_t)std::numeric_limits<T>::max();
+    unsigned_t limit = max;
+
+    /* For the signed type */
+    bool negative;
+    if constexpr (std::is_signed_v<T>) {
+        if (len > 0 && *string == '-')
+        { ++string; ++limit; --len; negative = true; }
+        else negative = false;
+    }
+
+    /* Reset the overflow */
+    overflow = false;
+
+    /* Save the result here */
+    unsigned_t result = 0;
+
+    for (; len > 0; ++string, --len) {
+        /* Get the current char */
+        unsigned char c = (unsigned char)*string;
+
+        /* Save the digit here */
+        uint8_t digit;
+
+        /* Check for the numberic value */
+        if (c >= '0' && c <= '9') digit = c - '0';
+        else if constexpr (Base == 16) {
+            if ((c |= 0x20) >= 'a' && c <= 'f') digit = c - 'a' + 10;
+            else break;
+        } else break;
+
+        /* Check for the overflow */
+        if (result > (limit - digit) / Base) {
+            overflow = true;
+            break;
+        }
+
+        /* Update the result */
+        result = result * Base + digit;
+    }
+
+    /* If the value is negative */
+    if constexpr (std::is_signed_v<T>)
+        if (negative)
+            return overflow || result == limit ?
+                std::numeric_limits<T>::min() :
+                -(T)result;
+
+    /* Return the result */
+    return overflow ? max : (T)result;
 }
 
 inline constexpr void String::Copy(

@@ -224,10 +224,14 @@ inline HttpResponse::ParseResult HttpResponse::ReadHttp11ResponseLine(
 
     /* Read the response status code */
     const char* after_status_code;
+    bool status_code_overflow;
     _status_code = String::ToInt<uint16_t>(
-        buffer_ptr, buffer_end - buffer_ptr, after_status_code
+        buffer_ptr, buffer_end - buffer_ptr,
+        after_status_code, status_code_overflow
     );
-    if (after_status_code - buffer_ptr != 3 ||
+
+    /* Check for the status code */
+    if (status_code_overflow || after_status_code - buffer_ptr != 3 ||
         _status_code < 100 || _status_code > 599) {
         _status_code = 0;
         return INVALID;
@@ -391,9 +395,11 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
         }
         case CONTENT_LENGTH: {
             const char* end_ptr;
-            _content_length =
-                String::ToInt<uint64_t>(buffer, buffer_end - buffer, end_ptr);
-            if (end_ptr == buffer) return INVALID;
+            bool content_length_overflow;
+            _content_length = String::ToInt<uint64_t>(
+                buffer, buffer_end - buffer, end_ptr, content_length_overflow
+            );
+            if (content_length_overflow || end_ptr == buffer) return INVALID;
             buffer = end_ptr;
             break;
         }

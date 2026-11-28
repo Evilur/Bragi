@@ -123,17 +123,17 @@ inline uint32_t HttpRxEncoder::Chunked::Read(HttpTransport* const transport,
 
             /* Get the current chunk size */
             const char* after_chunk_size;
+            bool chunk_size_overflow;
             const uint64_t current_chunk_size = String::HexToInt<uint64_t>(
                 chunk_size_str,
                 min(peeked, sizeof(uint64_t) * 2),
-                after_chunk_size
+                after_chunk_size,
+                chunk_size_overflow
             );
 
-            /* Check for the empty size value */
-            if (after_chunk_size == chunk_size_str) {
-                transport->Close();
+            /* Check for the overflow and empty value */
+            if (chunk_size_overflow || after_chunk_size == chunk_size_str)
                 throw HttpException("Invalid chunk size");
-            }
 
             /* If we have not enough data to read the \r\n seq */
             if (after_chunk_size + 1 - chunk_size_str >= peeked) {
@@ -144,10 +144,8 @@ inline uint32_t HttpRxEncoder::Chunked::Read(HttpTransport* const transport,
 
             /* Check for the \r\n seq */
             if (after_chunk_size[0] != '\r' ||
-                after_chunk_size[1] != '\n') {
-                transport->Close();
+                after_chunk_size[1] != '\n')
                 throw HttpException("Invalid chunk size");
-            }
             after_chunk_size += 2;
 
             /* Check for the end (zero) chunk */
@@ -161,10 +159,8 @@ inline uint32_t HttpRxEncoder::Chunked::Read(HttpTransport* const transport,
 
                 /* Check for the \r\n seq */
                 if (after_chunk_size[0] != '\r' ||
-                    after_chunk_size[1] != '\n') {
-                    transport->Close();
+                    after_chunk_size[1] != '\n')
                     throw HttpException("Invalid chunk size");
-                }
                 after_chunk_size += 2;
                 _end = true;
             }
@@ -212,10 +208,9 @@ inline uint32_t HttpRxEncoder::Chunked::Read(HttpTransport* const transport,
 
                 /* Check for the \r\n sequence */
                 if (end_seq[0] != '\r' ||
-                    end_seq[1] != '\n') {
-                    transport->Close();
+                    end_seq[1] != '\n')
                     throw HttpException("Invalid chunk size");
-                }
+
 
                 /* Consume the peeked buffer */
                 transport->Consume(2);

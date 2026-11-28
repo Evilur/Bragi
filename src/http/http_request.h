@@ -251,25 +251,14 @@ inline void HttpRequest::SaveHeader(const char* const name,
     /* The header name is in the lower case now */
     Header header(name, value);
 
-    /* Check for the host, cookie and transfer-encoding headers */
+    /* Check for the special headers */
     assert(header.name != "host" &&
            header.name != "cookie" &&
-           header.name != "transfer-encoding");
-
-    /* Check for the 'Connection' header */
-    if (header.name == "connection") {
-        /* Check the value */
-        header.value.ToLower();
-        if (header.value == "close") close_connection = true;
-        else if (header.value == "keep-alive") close_connection = false;
-    }
-
-    /* Check for the 'Content-Length' header
-     * Set the content length */
-    else if (header.name == "content-length")
-        _content_length = String::ToInt<uint64_t>(header.value);
+           header.name != "transfer-encoding" &&
+           header.name != "content-length" &&
+           header.name != "connection");
 
     /* If there is not a special header
      * Push the header to the array */
-    else _headers.Push(move(header));
+    _headers.Push(move(header));
 }
