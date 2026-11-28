@@ -35,9 +35,9 @@ public:
     HttpRequest& SetCookies(const char* const (*cookies)[2],
                             uint32_t cookies_num);
 
-    HttpRequest& AddHeader(const char* name, const char* value) noexcept;
+    HttpRequest& AddHeader(const char* name, const char* value);
 
-    HttpRequest& AddCookie(const char* key, const char* value) noexcept;
+    HttpRequest& AddCookie(const char* key, const char* value);
 
     HttpRequest& SetContentLength(uint64_t length) noexcept;
 
@@ -134,11 +134,10 @@ HttpRequest::SetCookies(const char* const (* const cookies)[2],
 
 inline HttpRequest& HttpRequest::AddHeader(const char* const name,
                                            const char* const value)
-noexcept { SaveHeader(name, value); return *this; }
+{ SaveHeader(name, value); return *this; }
 
 inline HttpRequest& HttpRequest::AddCookie(const char* const key,
-                                           const char* const value)
-noexcept {
+                                           const char* const value) {
     /* Check the key and the value */
     assert(key != nullptr && strpbrk(key, "\r\n:=") == nullptr);
     assert(value == nullptr || strpbrk(value, "\r\n;") == nullptr);

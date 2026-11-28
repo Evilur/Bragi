@@ -27,7 +27,7 @@ public:
     PREVENT_COPY_ALLOW_MOVE(RadixTree);
 
     template <uint32_t N>
-    constexpr RadixTree(
+    consteval RadixTree(
         const KeyValuePair<const char*, T> (&entries)[N]
     ) noexcept;
 
@@ -60,7 +60,7 @@ noexcept { return *key++; }
 
 template <typename T>
 template <uint32_t N>
-inline constexpr RadixTree<T>::RadixTree(
+inline consteval RadixTree<T>::RadixTree(
     const KeyValuePair<const char*, T> (&entries)[N]
 ) noexcept {
     static_assert(N > 0, "RadixTrie must contain at least one entry");
