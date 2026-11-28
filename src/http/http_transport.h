@@ -184,7 +184,6 @@ inline void HttpTransport::Flush() {
 
 inline uint32_t HttpTransport::Read(char* const buffer,
                                     const uint32_t buffer_size) {
-    assert(_rx_encoder != nullptr);
     return _rx_encoder->Read(this, buffer, buffer_size);
 }
 

@@ -95,7 +95,9 @@ inline void HttpClient::Write(const char* const buffer,
         /* If we haven't sent the headers yet, do it now */
         if (!_headersSent) {
             /* Prepare for the next request */
-            EnsureConnected();
+            try { EnsureConnected(); }
+            catch (const SocketException& e)
+            { throw HttpException("Failed to connect to the server"); }
 
             /* Send the request headers */
             try { _request.SendHttp11Headers(_transport); }
@@ -104,9 +106,11 @@ inline void HttpClient::Write(const char* const buffer,
 
             /* Set the right encoder */
             if (_request.IsChunkedEncoding())
-                _tx_encoder = new HttpTxEncoder::Chunked();
+                _tx_encoder =
+                    new HttpTxEncoder::Chunked();
             else
-                _tx_encoder = new HttpTxEncoder::Plain(_request.ContentLength());
+                _tx_encoder =
+                    new HttpTxEncoder::Plain(_request.ContentLength());
 
             /* Else prepare for the next request */
             _request.ResetContentLength();
@@ -130,7 +134,9 @@ inline void HttpClient::Flush() {
         /* If we haven't sent the headers yet, do it now */
         if (!_headersSent) {
             /* Prepare for the next request */
-            EnsureConnected();
+            try { EnsureConnected(); }
+            catch (const SocketException& e)
+            { throw HttpException("Failed to connect to the server"); }
 
             /* Set the 'Content-Length' to 0 and send the request headers */
             _request.SetContentLength(0);
@@ -186,10 +192,11 @@ inline void HttpClient::Flush() {
 inline uint32_t HttpClient::Read(char* const buffer,
                                  const uint32_t buffer_size) {
     try {
-        /* Check for the transport state and the buffer state */
-        if (_transport.IsClosed() &&
-            _transport.RxBufferedSize() == 0) return 0;
+        /* Check for the rx encoder */
         assert(_rx_encoder.Get() != nullptr);
+
+        /* Check for the transport state and the buffer state */
+        if (_transport.IsClosed() && _rx_encoder->IsFinished()) return 0;
 
         /* Read the data */
         try { return _transport.Read(buffer, buffer_size); }
