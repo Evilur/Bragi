@@ -11,4 +11,4 @@ public:
 };
 
 inline const char* HttpException::what() const
-noexcept { return "Http client the exception"; }
+noexcept { return "Http client occured the exception"; }

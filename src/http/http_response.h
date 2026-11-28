@@ -139,9 +139,17 @@ inline void HttpResponse::ReadHttp11Headers(
     /* Store results here */
     ParseResult result;
 
+    /* Create the deadline */
+    Time deadline = MonothonicTime::Now() + 10;
+
+    /* Loop while we don't read the full response headers */
     do {
         /* Check for the end of the connection */
         if (transport.IsClosed()) return;
+
+        /* Check for the deadline */
+        if (MonothonicTime::Now() > deadline)
+            throw HttpException("Possible Slowloris attack");
 
         /* Peek a new data */
         const char* buffer;

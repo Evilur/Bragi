@@ -11,4 +11,4 @@ public:
 };
 
 inline const char* SocketException::what() const
-noexcept { return "Socket occur the exception"; }
+noexcept { return "Socket occured the exception"; }

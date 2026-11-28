@@ -2,6 +2,8 @@
 
 #include "socket/tcp_socket.h"
 #include "type/string.h"
+#include "type/time/monothonic_time.h"
+#include "type/time/time.h"
 #include "util/class_traits.h"
 #include "util/minmax.h"
 
@@ -209,23 +211,33 @@ inline uint32_t HttpTransport::RawRead(char* const buffer,
     }
 
     /* Receive directly to the user buffer from the socket */
-    while (total_received < buffer_size) {
-        /* Check for the socket */
-        if (_socket.IsClosed()) return total_received;
+    if (total_received < buffer_size) {
+        /* Create the deadline */
+        Time deadline = MonothonicTime::Now() + 10;
 
-        /* Get the data from the socket */
-        const uint32_t currently_received =
-            _socket.Receive(buffer + total_received,
-                            buffer_size - total_received);
+        /* Loop while the buffer is not full */
+        do {
+            /* Check for the socket */
+            if (_socket.IsClosed()) return total_received;
 
-        /* If the connection has been closed,
-         * Return the result and exit */
-        if (currently_received == 0) {
-            _socket.Close(); return total_received;
-        }
+            /* Check for the deadline */
+            if (MonothonicTime::Now() > deadline)
+                throw HttpException("Possible Slowloris attack");
 
-        /* Update the total received size */
-        total_received += currently_received;
+            /* Get the data from the socket */
+            const uint32_t currently_received =
+                _socket.Receive(buffer + total_received,
+                                buffer_size - total_received);
+
+            /* If the connection has been closed,
+             * Return the result and exit */
+            if (currently_received == 0) {
+                _socket.Close(); return total_received;
+            }
+
+            /* Update the total received size */
+            total_received += currently_received;
+        } while (total_received < buffer_size);
     }
 
     /* Return the result */

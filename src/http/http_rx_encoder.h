@@ -97,6 +97,9 @@ inline uint32_t HttpRxEncoder::Chunked::Read(HttpTransport* const transport,
     /* Save the end of the buffer */
     const char* const buffer_end = buffer + buffer_size;
 
+    /* Create the deadline */
+    Time deadline = MonothonicTime::Now() + 10;
+
     /* Read chunk by chunk */
     while (total_received < buffer_size) {
         /* Read the chunk size */
@@ -110,6 +113,10 @@ inline uint32_t HttpRxEncoder::Chunked::Read(HttpTransport* const transport,
              * And the buffer has not enough data */
             if (transport->IsClosed() && rx_buffer_size < sizeof("0\r\n") - 1)
                 throw HttpException("Invalid chunk size");
+
+            /* Check for the deadline */
+            if (MonothonicTime::Now() > deadline)
+                throw HttpException("Possible Slowloris attack");
 
             /* Peek the chunk size */
             const char* chunk_size_str;
@@ -171,6 +178,10 @@ inline uint32_t HttpRxEncoder::Chunked::Read(HttpTransport* const transport,
             if (_end) return total_received;
         }
 
+        /* Check for the deadline */
+        if (MonothonicTime::Now() > deadline)
+            throw HttpException("Possible Slowloris attack");
+
         /* Read the chunk */
         const uint32_t received = transport->RawRead(
             buffer, min(buffer_end - buffer, _current_chunk_size)
@@ -178,7 +189,8 @@ inline uint32_t HttpRxEncoder::Chunked::Read(HttpTransport* const transport,
 
         /* If the connection has been closed */
         if (received == 0)
-            throw HttpException("Invalid chunk size");
+            throw HttpException("The connection has been "
+                                "aborted by the remote host");
 
         /* Update the values */
         _current_chunk_size -= received;
@@ -195,22 +207,28 @@ inline uint32_t HttpRxEncoder::Chunked::Read(HttpTransport* const transport,
                  * And the buffer has not enough data */
                 if (transport->IsClosed() &&
                     rx_buffer_size < sizeof("\r\n") - 1)
-                    throw HttpException("Invalid chunk size");
+                    throw HttpException("Invalid chunk "
+                                        "trailing characters");
+
+                /* Check for the deadline */
+                if (MonothonicTime::Now() > deadline)
+                    throw HttpException("Possible Slowloris attack");
 
                 /* Peek the \r\n sequence after the chunk */
                 const char* end_seq;
                 const uint32_t peeked = transport->Peek(end_seq, use_socket);
                 if (peeked < sizeof("\r\n") - 1) {
                     if (use_socket && peeked == rx_buffer_size)
-                        throw HttpException("Invalid chunk size");
+                        throw HttpException("Invalid chunk "
+                                            "trailing characters");
                     else continue;
                 }
 
                 /* Check for the \r\n sequence */
                 if (end_seq[0] != '\r' ||
                     end_seq[1] != '\n')
-                    throw HttpException("Invalid chunk size");
-
+                    throw HttpException("Invalid chunk "
+                                        "trailing characters");
 
                 /* Consume the peeked buffer */
                 transport->Consume(2);
