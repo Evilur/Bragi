@@ -104,10 +104,10 @@ private:
     static constexpr std::uintptr_t K_PAGE_MASK = K_PAGE_SIZE - 1;
 
     [[nodiscard]]
-    static constexpr uint32_t PageRoom(const void* ptr) noexcept;
+    static uint32_t PageRoom(const void* ptr) noexcept;
 
     [[nodiscard]]
-    static constexpr uint32_t PageRoom(
+    static uint32_t PageRoom(
         const void* ptr1, const void* ptr2
     ) noexcept;
 
@@ -144,10 +144,10 @@ inline int32_t SIMD::MemCmp(
     );
 }
 
-inline constexpr uint32_t SIMD::PageRoom(const void* const ptr)
+inline uint32_t SIMD::PageRoom(const void* const ptr)
 noexcept { return K_PAGE_SIZE - ((std::uintptr_t)ptr & K_PAGE_MASK); }
 
-inline constexpr uint32_t SIMD::PageRoom(
+inline uint32_t SIMD::PageRoom(
     const void* const ptr1, const void* const ptr2
 ) noexcept {
     const std::uintptr_t offset = max(
