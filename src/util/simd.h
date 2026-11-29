@@ -3,6 +3,7 @@
 #include "type/bitmask.h"
 #include "util/arch_traits.h"
 #include "util/concept_traits.h"
+#include "util/minmax.h"
 
 #include <cstdint>
 #include <immintrin.h>
@@ -95,8 +96,8 @@ public:
     ) noexcept;
 
 private:
-    inline static const std::uintptr_t PAGE_SIZE = sysconf(_SC_PAGESIZE);
-    inline static const std::uintptr_t PAGE_MASK = PAGE_SIZE - 1;
+    static constexpr std::uintptr_t K_PAGE_SIZE = 4096;
+    static constexpr std::uintptr_t K_PAGE_MASK = K_PAGE_SIZE - 1;
 
     [[nodiscard]]
     static bool CanLoad(const void* ptr, uint32_t width) noexcept;
@@ -134,8 +135,8 @@ inline int32_t SIMD::MemCmp(
     );
 }
 
-inline bool SIMD::CanLoad(const void* const ptr, const uint32_t width)
-noexcept { return ((std::uintptr_t)ptr & PAGE_MASK) <= (PAGE_SIZE - width); }
+inline bool SIMD::CanLoad(const void* const ptr, const uint32_t width) noexcept
+{ return ((std::uintptr_t)ptr & K_PAGE_MASK) <= (K_PAGE_SIZE - width); }
 
 template <bool IsString, bool IgnoreSize>
 inline int32_t SIMD::Compare(
@@ -143,35 +144,37 @@ inline int32_t SIMD::Compare(
     uint32_t size
 ) noexcept {
     /* Check for the zero size */
-    if (size == 0) return 0;
+    if constexpr(!IgnoreSize)
+        if (size == 0) return 0;
 
     /* Check for the equal pointers */
     if (x1 == x2) return 0;
 
     /* Try to use the SIMD */
-    {
-        int32_t result;
+    for (;;) {
+        {
+            int32_t result;
 #ifdef SUPPORT_AVX2
-        if (CompareBlocks<256, IsString, IgnoreSize>(x1, x2, size, result))
-            return result;
+            if (CompareBlocks<256, IsString, IgnoreSize>(x1, x2, size, result))
+                return result;
 #endif
 #ifdef SUPPORT_SSE2
-        if (CompareBlocks<128, IsString, IgnoreSize>(x1, x2, size, result))
-            return result;
+            if (CompareBlocks<128, IsString, IgnoreSize>(x1, x2, size, result))
+                return result;
 #endif
+            if constexpr (!IgnoreSize)
+                if (size == 0) return 0;
+        }
+
+        /* Scalar fallback */
+        for (uint32_t i = min(size, 16); i > 0; --i, --size, ++x1, ++x2) {
+            /* If we found the difference */
+            if (*x1 != *x2) return (int32_t)*x1 - (int32_t)*x2;
+
+            /* Check for the null-terminator */
+            if constexpr (IsString) if (*x1 == '\0') return 0;
+        }
     }
-
-    /* Scalar fallback */
-    for (; size > 0; --size, ++x1, ++x2) {
-        /* If we found the difference */
-        if (*x1 != *x2) return (int32_t)*x1 - (int32_t)*x2;
-
-        /* Check for the null-terminator */
-        if constexpr (IsString) if (*x1 == '\0') return 0;
-    }
-
-    /* Buffers are equal */
-    return 0;
 }
 
 template <uint32_t Bits, bool IsString, bool IgnoreSize>
