@@ -33,6 +33,8 @@ concept SimdType = requires(
 #define SIMD_DEFINE_BACKEND(BITS, PFX)                                        \
 template <>                                                                   \
 struct SimdBackend<BITS> final {                                              \
+    PREVENT_COPY_AND_MOVE(SimdBackend);                                       \
+                                                                              \
     using reg_t  = __m##BITS##i;                                              \
     using mask_t = std::conditional_t<BITS == 128, uint16_t,                  \
                    std::conditional_t<BITS == 256, uint32_t,                  \
@@ -79,6 +81,8 @@ SIMD_DEFINE_BACKEND(256, _mm256)
  */
 class SIMD final {
 public:
+    PREVENT_COPY_AND_MOVE(SIMD);
+
     [[nodiscard]]
     static int32_t StrCmp(
         const unsigned char* x1, const unsigned char* x2
@@ -100,7 +104,12 @@ private:
     static constexpr std::uintptr_t K_PAGE_MASK = K_PAGE_SIZE - 1;
 
     [[nodiscard]]
-    static bool CanLoad(const void* ptr, uint32_t width) noexcept;
+    static constexpr uint32_t PageRoom(const void* ptr) noexcept;
+
+    [[nodiscard]]
+    static constexpr uint32_t PageRoom(
+        const void* ptr1, const void* ptr2
+    ) noexcept;
 
     template <bool IsString, bool IgnoreSize>
     [[nodiscard]]
@@ -109,12 +118,12 @@ private:
         uint32_t size
     ) noexcept;
 
-    template <uint32_t Bits, bool IsString, bool IgnoreSize>
+    template <uint32_t Bits, bool IsString>
     requires simd_detail::SimdType<simd_detail::SimdBackend<Bits>>
     [[nodiscard]]
     static bool CompareBlocks(
         const unsigned char*& x1, const unsigned char*& x2,
-        uint32_t& size, int32_t& result
+        uint32_t& room, int32_t& result
     ) noexcept;
 };
 
@@ -135,77 +144,79 @@ inline int32_t SIMD::MemCmp(
     );
 }
 
-inline bool SIMD::CanLoad(const void* const ptr, const uint32_t width) noexcept
-{ return ((std::uintptr_t)ptr & K_PAGE_MASK) <= (K_PAGE_SIZE - width); }
+inline constexpr uint32_t SIMD::PageRoom(const void* const ptr)
+noexcept { return K_PAGE_SIZE - ((std::uintptr_t)ptr & K_PAGE_MASK); }
+
+inline constexpr uint32_t SIMD::PageRoom(
+    const void* const ptr1, const void* const ptr2
+) noexcept {
+    const std::uintptr_t offset = max(
+        (std::uintptr_t)ptr1 & K_PAGE_MASK,
+        (std::uintptr_t)ptr2 & K_PAGE_MASK
+    );
+    return K_PAGE_SIZE - offset;
+}
 
 template <bool IsString, bool IgnoreSize>
 inline int32_t SIMD::Compare(
     const unsigned char* x1, const unsigned char* x2,
     uint32_t size
 ) noexcept {
-    /* Check for the zero size */
-    if constexpr(!IgnoreSize)
-        if (size == 0) return 0;
-
     /* Check for the equal pointers */
     if (x1 == x2) return 0;
 
     /* Try to use the SIMD */
     for (;;) {
-        {
-            int32_t result;
+        /* Check for the zero size */
+        if constexpr (!IgnoreSize)
+            if (size == 0) return 0;
+
+        /* How many bytes we can safely process in this iteration */
+        uint32_t room;
+        if constexpr (!IsString)
+            room = size;
+        else if constexpr (IgnoreSize)
+            room = PageRoom(x1, x2);
+        else
+            room = min(PageRoom(x1, x2), size);
+        const uint32_t total = room;
+
+        int32_t result;
 #ifdef SUPPORT_AVX2
-            if (CompareBlocks<256, IsString, IgnoreSize>(x1, x2, size, result))
-                return result;
+        if (CompareBlocks<256, IsString>(x1, x2, room, result))
+            return result;
 #endif
 #ifdef SUPPORT_SSE2
-            if (CompareBlocks<128, IsString, IgnoreSize>(x1, x2, size, result))
-                return result;
+        if (CompareBlocks<128, IsString>(x1, x2, room, result))
+            return result;
 #endif
-            if constexpr (!IgnoreSize)
-                if (size == 0) return 0;
-        }
-
-        /* Scalar fallback */
-        for (uint32_t i = min(size, 16); i > 0; --i, --size, ++x1, ++x2) {
+        /* Scalar tail: the rest of the room (less than one register) */
+        for (; room > 0; --room, ++x1, ++x2) {
             /* If we found the difference */
             if (*x1 != *x2) return (int32_t)*x1 - (int32_t)*x2;
 
             /* Check for the null-terminator */
             if constexpr (IsString) if (*x1 == '\0') return 0;
         }
+
+        /* We have consumed exactly `total` bytes */
+        if constexpr (!IgnoreSize) size -= total;
     }
 }
 
-template <uint32_t Bits, bool IsString, bool IgnoreSize>
+template <uint32_t Bits, bool IsString>
 requires simd_detail::SimdType<simd_detail::SimdBackend<Bits>>
 inline bool SIMD::CompareBlocks(
     const unsigned char*& x1, const unsigned char*& x2,
-    uint32_t& size, int32_t& result
+    uint32_t& room, int32_t& result
 ) noexcept {
     /* Get the simd wrapper */
     using simd = simd_detail::SimdBackend<Bits>;
     using reg_t = simd::reg_t;
     using mask_t = simd::mask_t;
 
-    /* Condition to check if we can use the SIMD */
-    auto can_fit = [&]() constexpr -> bool
-    { return size >= sizeof(reg_t); };
-    auto can_load = [&]() constexpr -> bool
-    { return CanLoad(x1, sizeof(reg_t)) && CanLoad(x2, sizeof(reg_t)); };
-    auto can_use = [&]() constexpr -> bool {
-        if constexpr (IgnoreSize) {
-            return can_load();
-        } else {
-            if constexpr (IsString)
-                return (can_fit() && can_load());
-            else
-                return can_fit();
-        }
-    };
-
     /* While we can use the SIMD */
-    while (can_use()) {
+    while (room >= sizeof(reg_t)) {
         /* Load the data to the reg */
         const reg_t vx1 = simd::loadu(x1);
         const reg_t vx2 = simd::loadu(x2);
@@ -232,9 +243,9 @@ inline bool SIMD::CompareBlocks(
 
         /* If there are all chars equal and no null-terminator */
         if (mask.All()) {
-            size -= sizeof(reg_t);
-            x1 += sizeof(reg_t);
-            x2 += sizeof(reg_t);
+            room -= sizeof(reg_t);
+            x1   += sizeof(reg_t);
+            x2   += sizeof(reg_t);
             continue;
         }
 
