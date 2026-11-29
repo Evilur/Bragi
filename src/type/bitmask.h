@@ -24,7 +24,7 @@ public:
 
     ALLOW_COPY_ALLOW_MOVE(Bitmask);
 
-    constexpr Bitmask() noexcept;
+    constexpr Bitmask() noexcept = default;
     constexpr Bitmask(T mask) noexcept;
 
     [[nodiscard]]
@@ -85,9 +85,6 @@ public:
 private:
     T _mask;
 };
-
-template <typename T>
-inline constexpr Bitmask<T>::Bitmask() noexcept : _mask(0) { }
 
 template <typename T>
 inline constexpr Bitmask<T>::Bitmask(const T mask) noexcept : _mask(mask) { }
