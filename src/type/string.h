@@ -1,5 +1,7 @@
 #pragma once
 
+#include "util/simd.h"
+
 #include <cstdint>
 #include <cstring>
 #include <string_view>
@@ -392,7 +394,10 @@ inline constexpr int32_t String::Compare(
     if consteval {
         while (*x1 && *x1 == *x2) ++x1, ++x2;
         return (unsigned char)*x1 - (unsigned char)*x2;
-    } else { return strcmp(x1, x2); }
+    }
+    return SIMD::StrCmp(
+        (const unsigned char*)x1, (const unsigned char*)x2
+    );
 }
 
 inline constexpr int32_t String::Compare(
@@ -401,7 +406,10 @@ inline constexpr int32_t String::Compare(
     if consteval {
         while (len && *x1 && *x1 == *x2) ++x1, ++x2, --len;
         return len ? (unsigned char)*x1 - (unsigned char)*x2 : 0;
-    } else { return strncmp(x1, x2, len); }
+    }
+    return SIMD::StrCmp(
+        (const unsigned char*)x1, (const unsigned char*)x2, len
+    );
 }
 
 inline constexpr bool String::Equal(

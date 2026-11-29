@@ -9,6 +9,7 @@ SET(CXX_EXTENSIONS OFF)
 # Set compile options
 IF (CMAKE_BUILD_TYPE STREQUAL "Debug")
     SET(CMAKE_CXX_FLAGS "-g0 -O0 -flto=auto \
+        -march=native \
         -fdiagnostics-color=always \
         -fsanitize=address \
         -fno-omit-frame-pointer")
