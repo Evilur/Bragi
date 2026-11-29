@@ -1,12 +1,76 @@
 #pragma once
 
-#include "simd/simd_wrapper.h"
 #include "type/bitmask.h"
 #include "util/arch_traits.h"
+#include "util/concept_traits.h"
 
 #include <cstdint>
 #include <immintrin.h>
 #include <unistd.h>
+#include <cstddef>
+#include <type_traits>
+
+namespace simd_detail {
+template <size_t Bits>
+struct SimdBackend;
+
+template <typename T>
+concept SimdType = requires(
+    const void* ptr,
+    typename T::reg_t reg
+) {
+    typename T::reg_t;
+    typename T::mask_t;
+    { T::loadu(ptr) }           -> returns<typename T::reg_t>;
+    { T::setzero() }            -> returns<typename T::reg_t>;
+    { T::cmpeq_epi8(reg, reg) } -> returns<typename T::reg_t>;
+    { T::andnot(reg, reg) }     -> returns<typename T::reg_t>;
+    { T::movemask_epi8(reg) }   -> returns<typename T::mask_t>;
+};
+
+#ifdef ARCH_X86
+#define SIMD_DEFINE_BACKEND(BITS, PFX)                                        \
+template <>                                                                   \
+struct SimdBackend<BITS> {                                                    \
+    using reg_t  = __m##BITS##i;                                              \
+    using mask_t = std::conditional_t<BITS == 128, uint16_t,                  \
+                   std::conditional_t<BITS == 256, uint32_t,                  \
+                   std::conditional_t<BITS == 512, uint64_t,                  \
+                   uint8_t>>>;                                                \
+                                                                              \
+    [[nodiscard]]                                                             \
+    __attribute__((no_sanitize("address")))                                   \
+    static reg_t loadu(const void* p) noexcept                                \
+    { return PFX##_loadu_si##BITS((const reg_t*)(p)); }                       \
+                                                                              \
+    [[nodiscard]]                                                             \
+    static reg_t setzero() noexcept                                           \
+    { return PFX##_setzero_si##BITS(); }                                      \
+                                                                              \
+    [[nodiscard]]                                                             \
+    static reg_t cmpeq_epi8(reg_t a, reg_t b) noexcept                        \
+    { return PFX##_cmpeq_epi8(a, b); }                                        \
+                                                                              \
+    [[nodiscard]]                                                             \
+    static reg_t andnot(reg_t a, reg_t b) noexcept                            \
+    { return PFX##_andnot_si##BITS(a, b); }                                   \
+                                                                              \
+    [[nodiscard]]                                                             \
+    static mask_t movemask_epi8(reg_t v) noexcept                             \
+    { return (mask_t)PFX##_movemask_epi8(v); }                                \
+};
+
+#ifdef SUPPORT_SSE2
+SIMD_DEFINE_BACKEND(128, _mm)
+#endif
+
+#ifdef SUPPORT_AVX2
+SIMD_DEFINE_BACKEND(256, _mm256)
+#endif
+
+#undef SIMD_DEFINE_BACKEND
+#endif // ARCH_X86
+};
 
 /**
  * A wrapper for some SIMD operations
@@ -14,34 +78,39 @@
  */
 class SIMD final {
 public:
+    [[nodiscard]]
     static int32_t StrCmp(
         const unsigned char* x1, const unsigned char* x2
     ) noexcept;
 
+    [[nodiscard]]
     static int32_t StrCmp(
         const unsigned char* x1, const unsigned char* x2,
         uint32_t len
     ) noexcept;
 
+    [[nodiscard]]
     static int32_t MemCmp(
-        const unsigned char* x1, const unsigned char* x2,
-        uint32_t size
+        const void* x1, const void* x2, uint32_t size
     ) noexcept;
 
 private:
     inline static const std::uintptr_t PAGE_SIZE = sysconf(_SC_PAGESIZE);
     inline static const std::uintptr_t PAGE_MASK = PAGE_SIZE - 1;
 
+    [[nodiscard]]
     static bool CanLoad(const void* ptr, uint32_t width) noexcept;
 
     template <bool IsString, bool IgnoreSize>
+    [[nodiscard]]
     static int32_t Compare(
         const unsigned char* x1, const unsigned char* x2,
         uint32_t size
     ) noexcept;
 
     template <uint32_t Bits, bool IsString, bool IgnoreSize>
-    requires SimdType<SimdBackend<Bits>>
+    requires simd_detail::SimdType<simd_detail::SimdBackend<Bits>>
+    [[nodiscard]]
     static bool CompareBlocks(
         const unsigned char*& x1, const unsigned char*& x2,
         uint32_t& size, int32_t& result
@@ -53,12 +122,17 @@ inline int32_t SIMD::StrCmp(
 ) noexcept { return Compare<true, true>(x1, x2, UINT32_MAX); }
 
 inline int32_t SIMD::StrCmp(
-    const unsigned char* x1, const unsigned char* x2, uint32_t len
+    const unsigned char* const x1, const unsigned char* const x2,
+    const uint32_t len
 ) noexcept { return Compare<true, false>(x1, x2, len); }
 
 inline int32_t SIMD::MemCmp(
-    const unsigned char* x1, const unsigned char* x2, uint32_t size
-) noexcept { return Compare<false, false>(x1, x2, size); }
+    const void* const x1, const void* const x2, const uint32_t size
+) noexcept {
+    return Compare<false, false>(
+        (const unsigned char*)x1, (const unsigned char*)x2, size
+    );
+}
 
 inline bool SIMD::CanLoad(const void* const ptr, const uint32_t width)
 noexcept { return ((std::uintptr_t)ptr & PAGE_MASK) <= (PAGE_SIZE - width); }
@@ -101,13 +175,13 @@ inline int32_t SIMD::Compare(
 }
 
 template <uint32_t Bits, bool IsString, bool IgnoreSize>
-requires SimdType<SimdBackend<Bits>>
+requires simd_detail::SimdType<simd_detail::SimdBackend<Bits>>
 inline bool SIMD::CompareBlocks(
     const unsigned char*& x1, const unsigned char*& x2,
     uint32_t& size, int32_t& result
 ) noexcept {
     /* Get the simd wrapper */
-    using simd = SimdBackend<Bits>;
+    using simd = simd_detail::SimdBackend<Bits>;
     using reg_t = simd::reg_t;
     using mask_t = simd::mask_t;
 

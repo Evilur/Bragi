@@ -1,6 +1,6 @@
 #pragma once
 
-#include "simd/simd.h"
+#include "util/simd.h"
 
 #include <cstdint>
 #include <cstring>
