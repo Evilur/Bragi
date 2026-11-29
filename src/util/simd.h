@@ -12,7 +12,7 @@
 #include <type_traits>
 
 namespace simd_detail {
-template <size_t Bits>
+template <uint32_t Bits>
 struct SimdBackend;
 
 template <typename T>
@@ -212,14 +212,21 @@ inline bool SIMD::CompareBlocks(
 ) noexcept {
     /* Get the simd wrapper */
     using simd = simd_detail::SimdBackend<Bits>;
-    using reg_t = simd::reg_t;
-    using mask_t = simd::mask_t;
+    using reg_t = typename simd::reg_t;
+    using mask_t = typename simd::mask_t;
 
-    /* While we can use the SIMD */
-    while (room >= sizeof(reg_t)) {
+    /* Less than one register: nothing to do (and nothing to step back into) */
+    if (room < sizeof(reg_t)) return false;
+
+    /* Compare one register. Returns true if we found the difference
+       or the null-terminator (the result is saved in this case) */
+    const auto compare = [&result](
+        const unsigned char* ptr1,
+        const unsigned char* ptr2
+    ) constexpr noexcept -> bool {
         /* Load the data to the reg */
-        const reg_t vx1 = simd::loadu(x1);
-        const reg_t vx2 = simd::loadu(x2);
+        const reg_t vx1 = simd::loadu(ptr1);
+        const reg_t vx2 = simd::loadu(ptr2);
 
         /* Compare two sides */
         const reg_t equal = simd::cmpeq_epi8(vx1, vx2);
@@ -241,20 +248,35 @@ inline bool SIMD::CompareBlocks(
             mask = simd::movemask_epi8(equal);
         }
 
-        /* If there are all chars equal and no null-terminator */
-        if (mask.All()) {
-            room -= sizeof(reg_t);
-            x1   += sizeof(reg_t);
-            x2   += sizeof(reg_t);
-            continue;
-        }
+        /* All chars are equal and there is no null-terminator */
+        if (mask.All()) return false;
 
-        /* Return the difference */
+        /* Save the difference */
         const uint32_t index = mask.CountOnesRight();
-        result = (int32_t)x1[index] - (int32_t)x2[index];
+        result = (int32_t)ptr1[index] - (int32_t)ptr2[index];
         return true;
+    };
+
+    /* Main loop: whole registers (the same as it was before) */
+    do {
+        if (compare(x1, x2)) return true;
+        room -= sizeof(reg_t);
+        x1   += sizeof(reg_t);
+        x2   += sizeof(reg_t);
+    } while (room >= sizeof(reg_t));
+
+    /* Tail: one overlapping step back,
+     * So the load ends exactly at the end of the room.
+     * The overlap is already checked:
+     * It is equal and has no null-terminator */
+    if (room > 0) {
+        const uint32_t back = sizeof(reg_t) - room;
+        if (compare(x1 - back, x2 - back)) return true;
+        x1  += room;
+        x2  += room;
+        room = 0;
     }
 
-    /* If we haven't found the difference or a null-terminator */
+    /* The whole room is consumed and nothing was found */
     return false;
 }
