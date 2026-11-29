@@ -31,7 +31,7 @@ concept SimdType = requires(
 #ifdef ARCH_X86
 #define SIMD_DEFINE_BACKEND(BITS, PFX)                                        \
 template <>                                                                   \
-struct SimdBackend<BITS> {                                                    \
+struct SimdBackend<BITS> final {                                              \
     using reg_t  = __m##BITS##i;                                              \
     using mask_t = std::conditional_t<BITS == 128, uint16_t,                  \
                    std::conditional_t<BITS == 256, uint32_t,                  \
@@ -235,11 +235,8 @@ inline bool SIMD::CompareBlocks(
             continue;
         }
 
-        /* Get the difference index */
-        uint32_t index = 0;
-        while (mask & (1u << index)) ++index;
-
         /* Return the difference */
+        const uint32_t index = mask.CountOnesRight();
         result = (int32_t)x1[index] - (int32_t)x2[index];
         return true;
     }

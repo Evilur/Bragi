@@ -2,6 +2,7 @@
 
 #include "util/class_traits.h"
 
+#include <bit>
 #include <cstdint>
 #include <limits>
 #include <type_traits>
@@ -41,6 +42,18 @@ public:
 
     [[nodiscard]]
     constexpr bool Get(uint8_t index) const noexcept;
+
+    [[nodiscard]]
+    constexpr uint32_t CountOnesLeft() const noexcept;
+
+    [[nodiscard]]
+    constexpr uint32_t CountOnesRight() const noexcept;
+
+    [[nodiscard]]
+    constexpr uint32_t CountZeroesLeft() const noexcept;
+
+    [[nodiscard]]
+    constexpr uint32_t CountZeroesRight() const noexcept;
 
     constexpr void Set(uint8_t index) noexcept;
 
@@ -105,6 +118,22 @@ inline constexpr bool Bitmask<T>::None() const noexcept { return _mask == 0u; }
 template <typename T>
 inline constexpr bool Bitmask<T>::Get(const uint8_t index) const
 noexcept { return (_mask & (1u << index)) > 0; }
+
+template <typename T>
+inline constexpr uint32_t Bitmask<T>::CountOnesLeft() const
+noexcept { return std::countl_one(_mask); }
+
+template <typename T>
+inline constexpr uint32_t Bitmask<T>::CountOnesRight() const
+noexcept { return std::countr_one(_mask); }
+
+template <typename T>
+inline constexpr uint32_t Bitmask<T>::CountZeroesLeft() const
+noexcept { return std::countl_zero(_mask); }
+
+template <typename T>
+inline constexpr uint32_t Bitmask<T>::CountZeroesRight() const
+noexcept { return std::countr_zero(_mask); }
 
 template <typename T>
 inline constexpr void Bitmask<T>::Set(const uint8_t index)
