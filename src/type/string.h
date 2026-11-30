@@ -392,6 +392,7 @@ inline constexpr int32_t String::Compare(
     const char* x1, const char* x2
 ) noexcept {
     if consteval {
+        if (x1 == x2) return 0;
         while (*x1 && *x1 == *x2) ++x1, ++x2;
         return (unsigned char)*x1 - (unsigned char)*x2;
     }
@@ -402,6 +403,7 @@ inline constexpr int32_t String::Compare(
     const char* x1, const char* x2, uint32_t len
 ) noexcept {
     if consteval {
+        if (len == 0 || x1 == x2) return 0;
         while (len && *x1 && *x1 == *x2) ++x1, ++x2, --len;
         return len ? (unsigned char)*x1 - (unsigned char)*x2 : 0;
     }
@@ -411,52 +413,50 @@ inline constexpr int32_t String::Compare(
 inline constexpr bool String::Equal(
     const char* x1, const char* x2
 ) noexcept {
-    if (x1 == x2) return true;
-    else return Compare(x1, x2) == 0;
+    return Compare(x1, x2) == 0;
 }
 
 inline constexpr bool String::Equal(
     const char* x1, const char* x2, uint32_t len
 ) noexcept {
-    if (x1 == x2) return true;
-    else return Compare(x1, x2, len) == 0;
+    return Compare(x1, x2, len) == 0;
 }
 
 inline constexpr bool String::EqualIgnoreCase(
     const char* x1, const char* x2
 ) noexcept {
-    if (x1 == x2) return true;
-    if (x1 == nullptr || x2 == nullptr) return false;
+    if consteval {
+        if (x1 == x2) return true;
+        for(;; ++x1, ++x2) {
+            if (*x1 != *x2)
+                if (!(
+                    (*x1 >= 'a' && *x1 <= 'z') ||
+                    (*x1 >= 'A' && *x1 <= 'Z')
+                ) || (*x1 ^ 0x20) != *x2) return false;
 
-    for(;; ++x1, ++x2) {
-        const unsigned char c1 = (unsigned char)*x1;
-        const unsigned char c2 = (unsigned char)*x2;
-
-        if (c1 == c2) {
-            if (c1 == '\0') return true;
-        } else if (!(((c1 ^ c2) == 0x20) &
-                 ((unsigned char)((c1 | 0x20) - 'a') < 26)))
-            return false;
+            if (*x1 == '\0') return true;
+        }
     }
+    return simd::strcasecmp(x1, x2) == 0;
 }
 
 inline constexpr bool String::EqualIgnoreCase(
     const char* x1, const char* x2, uint32_t len
 ) noexcept {
-    if (len == 0 || x1 == x2) return true;
-    if (x1 == nullptr || x2 == nullptr) return false;
+    if consteval {
+        if (x1 == x2) return true;
+        for(; len > 0; ++x1, ++x2, --len) {
+            if (*x1 != *x2)
+                if (!(
+                    (*x1 >= 'a' && *x1 <= 'z') ||
+                    (*x1 >= 'A' && *x1 <= 'Z')
+                ) || (*x1 ^ 0x20) != *x2) return false;
 
-    for(; len > 0; ++x1, ++x2, --len) {
-        const unsigned char c1 = (unsigned char)*x1;
-        const unsigned char c2 = (unsigned char)*x2;
-
-        if (c1 == c2) {
-            if (c1 == '\0') return true;
-        } else if (!(((c1 ^ c2) == 0x20) &
-                 ((unsigned char)((c1 | 0x20) - 'a') < 26)))
-            return false;
+            if (*x1 == '\0') return true;
+        }
+        return true;
     }
-    return true;
+    return simd::strcasecmp(x1, x2, len) == 0;
 }
 
 inline constexpr uint32_t String::Length(const char* const string) noexcept {
