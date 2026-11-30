@@ -30,13 +30,13 @@ inline sockaddr_in DNS::Resolve(const char* const hostname) {
     addrinfo* info;
 
     /* Perform DNS lookup */
+    INFO_LOG("Resolving the domain: %s", hostname);
     if (getaddrinfo(hostname, nullptr, &hints, &info) != 0 || !info)
-        throw HttpException("Failed to resolve the ip for the '%s' domain",
-                            hostname);
+        throw HttpException("Failed to resolve the ip");
 
     /* Save the result to the stack */
     sockaddr_in addr = *(sockaddr_in*)info->ai_addr;
-    TRACE_LOG("DNS resolve: %s -> %s", hostname, inet_ntoa(addr.sin_addr));
+    TRACE_LOG("Domain resolved: %s -> %s", hostname, inet_ntoa(addr.sin_addr));
 
     /* Free the memory */
     freeaddrinfo(info);

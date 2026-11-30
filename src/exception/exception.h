@@ -6,9 +6,8 @@
 #include <exception>
 
 #define EXCEPTION_COMMON_CONTSTRUCT(T)                                        \
-template <typename... Args>                                                   \
-T(const char* format, Args... args)                                           \
-noexcept : Exception(format, args...) { }
+T(const char* const msg)                                                      \
+noexcept : Exception(msg) { }
 
 /**
  * A base exception class
@@ -20,15 +19,18 @@ public:
 
     Exception() noexcept = delete;
 
-    template <typename... Args>
-    Exception(const char* format, Args... args) noexcept;
+    Exception(const char* msg) noexcept;
 
     virtual ~Exception() noexcept = default;
 
     [[nodiscard]]
-    virtual const char* what() const noexcept override = 0;
+    const char* what() const noexcept override;
+
+private:
+    const char* _msg;
 };
 
-template <typename... Args>
-inline Exception::Exception(const char* const format, Args... args)
-noexcept { ERROR_LOG(format, args...); }
+inline Exception::Exception(const char* const msg)
+noexcept : _msg(msg) { ERROR_LOG("%s", msg); }
+
+inline const char* Exception::what() const noexcept { return _msg; }
