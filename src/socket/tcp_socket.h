@@ -51,20 +51,20 @@ private:
 };
 
 inline TcpSocket::TcpSocket() {
-#ifdef _WIN32
+#   ifdef _WIN32
     WSADATA wsa;
     if (WSAStartup(MAKEWORD(2,2), &wsa) != 0)
         throw SocketException("Can't startup the WSA");
-#endif
+#   endif
 
     /* Create a new socket */
     _socket_fd = socket(AF_INET, SOCK_STREAM, 0);
 
     /* Check the socket */
     if (_socket_fd == -1) {
-#ifdef _WIN32
+#       ifdef _WIN32
         WSACleanup();
-#endif
+#       endif
         throw SocketException("Can't create a socket");
     }
 }
@@ -130,12 +130,12 @@ void TcpSocket::SetOption(const int32_t level,
                           const int32_t optname,
                           const void* const optval,
                           const socklen_t optlen) const noexcept {
-#ifdef _WIN32
+#   ifdef _WIN32
     if (setsockopt(_socket_fd, level,
                    optname, (const char*)optval, optlen) == -1)
-#else
+#   else
     if (setsockopt(_socket_fd, level, optname, optval, optlen) == -1)
-#endif
+#   endif
         WARN_LOG("Failed to set the socket option");
 }
 
@@ -145,14 +145,14 @@ inline void TcpSocket::Send(const char* buffer,
     while (buffer_size > 0) {
         /* Send the data */
         const int32_t result =
-            send(_socket_fd, buffer, buffer_size, MSG_NOSIGNAL);
+            (int32_t)send(_socket_fd, buffer, buffer_size, MSG_NOSIGNAL);
 
         /* Print the log */
-#if LOG_LEVEL <= 3
+#       if LOG_LEVEL <= 3
         sockaddr_in address;
         socklen_t address_len = sizeof(address);
         getpeername(_socket_fd, (sockaddr*)&address, &address_len);
-#endif
+#       endif
 
         /* Check for an error */
         if (result == -1) {
@@ -170,17 +170,17 @@ inline void TcpSocket::Send(const char* buffer,
 
         /* Update the poitner and the size */
         buffer      += result;
-        buffer_size -= result;
+        buffer_size -= (uint32_t)result;
     }
 }
 
 inline int32_t TcpSocket::Receive(char* const buffer,
                                   const uint32_t buffer_size) const {
     /* Receive the data */
-    const int32_t result = recv(_socket_fd, buffer, buffer_size, 0);
+    const int32_t result = (int32_t)recv(_socket_fd, buffer, buffer_size, 0);
 
     /* Print the log */
-#if LOG_LEVEL <= 3
+#   if LOG_LEVEL <= 3
     sockaddr_in from;
     socklen_t from_len = sizeof(from);
     getpeername(_socket_fd, (sockaddr*)&from, &from_len);
@@ -194,7 +194,7 @@ inline int32_t TcpSocket::Receive(char* const buffer,
                  inet_ntoa(from.sin_addr),
                  ntohs(from.sin_port));
     }
-#endif
+#   endif
 
     if (result == -1) {
         WARN_LOG("Failed to get data from %s:%hu",

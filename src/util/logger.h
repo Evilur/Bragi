@@ -4,44 +4,43 @@
 #include <cstdint>
 #include <cstdio>
 #include <ctime>
-#include <utility>
 
 #define LOG_LEVEL 0
 
 #if LOG_LEVEL == 0
-#define TRACE_LOG(...) Logger::Log(stdout, Logger::TRACE_LEVEL, __VA_ARGS__)
+#  define TRACE_LOG(...) Logger::Log(stdout, Logger::TRACE_LEVEL, __VA_ARGS__)
 #else
-#define TRACE_LOG(...)
+#  define TRACE_LOG(...)
 #endif
 
 #if LOG_LEVEL <= 1
-#define DEBUG_LOG(...) Logger::Log(stdout, Logger::DEBUG_LEVEL, __VA_ARGS__)
+#  define DEBUG_LOG(...) Logger::Log(stdout, Logger::DEBUG_LEVEL, __VA_ARGS__)
 #else
-#define DEBUG_LOG(...)
+#  define DEBUG_LOG(...)
 #endif
 
 #if LOG_LEVEL <= 2
-#define INFO_LOG(...) Logger::Log(stdout, Logger::INFO_LEVEL, __VA_ARGS__)
+#  define INFO_LOG(...) Logger::Log(stdout, Logger::INFO_LEVEL, __VA_ARGS__)
 #else
-#define INFO_LOG(...)
+#  define INFO_LOG(...)
 #endif
 
 #if LOG_LEVEL <= 3
-#define WARN_LOG(...) Logger::Log(stderr, Logger::WARN_LEVEL, __VA_ARGS__)
+#  define WARN_LOG(...) Logger::Log(stderr, Logger::WARN_LEVEL, __VA_ARGS__)
 #else
-#define WARN_LOG(...)
+#  define WARN_LOG(...)
 #endif
 
 #if LOG_LEVEL <= 4
-#define ERROR_LOG(...) Logger::Log(stderr, Logger::ERROR_LEVEL, __VA_ARGS__)
+#  define ERROR_LOG(...) Logger::Log(stderr, Logger::ERROR_LEVEL, __VA_ARGS__)
 #else
-#define ERROR_LOG(...)
+#  define ERROR_LOG(...)
 #endif
 
 #if LOG_LEVEL <= 5
-#define FATAL_LOG(...) Logger::Log(stderr, Logger::FATAL_LEVEL, __VA_ARGS__)
+#  define FATAL_LOG(...) Logger::Log(stderr, Logger::FATAL_LEVEL, __VA_ARGS__)
 #else
-#define FATAL_LOG(...)
+#  define FATAL_LOG(...)
 #endif
 
 class Logger final {
