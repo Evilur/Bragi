@@ -130,11 +130,7 @@ SIMD_DEFINE_BACKEND(256, _mm256)
 inline constexpr uint64_t K_PAGE_SIZE = 4096;
 inline constexpr uint64_t K_PAGE_MASK = K_PAGE_SIZE - 1;
 
-enum class CompareType : uint8_t {
-    STRCMP,
-    STRCASECMP,
-    MEMCMP
-};
+enum class OperationType : uint8_t { STR, STRCASE, MEM };
 
 [[nodiscard]]
 uint32_t page_room(const void* ptr) noexcept;
@@ -150,6 +146,8 @@ template <typename SimdT>
 requires SimdBackendLike<SimdT>
 [[nodiscard]]
 SimdT::reg_t lower_reg(const typename SimdT::reg_t v) noexcept;
+
+namespace compare {
 
 template <typename SimdT>
 requires SimdBackendLike<SimdT>
@@ -175,14 +173,14 @@ SimdT::mask_t mem_mask(
     const typename SimdT::reg_t vx2
 ) noexcept;
 
-template <CompareType CompareTypeE, bool IgnoreSize>
+template <OperationType CompareType, bool IgnoreSize>
 [[nodiscard]]
 int32_t compare(
     const unsigned char* x1, const unsigned char* x2,
     uint32_t size = 0
 ) noexcept;
 
-template <uint32_t Bits, CompareType CompareTypeE>
+template <uint32_t Bits, OperationType CompareType>
 requires SimdBackendLike<SimdBackend<Bits>>
 [[nodiscard]]
 bool compare_blocks(
@@ -190,10 +188,12 @@ bool compare_blocks(
     uint32_t& room, int32_t& result
 ) noexcept;
 
+} // namespace compare
+
 } // namespace detail
 
 inline int32_t strcmp(const char* const x1, const char* const x2) noexcept {
-    return detail::compare<detail::CompareType::STRCMP, true>(
+    return detail::compare::compare<detail::OperationType::STR, true>(
         (const unsigned char*)x1, (const unsigned char*)x2
     );
 }
@@ -202,7 +202,7 @@ inline int32_t strcmp(
     const char* const x1, const char* const x2,
     const uint32_t len
 ) noexcept {
-    return detail::compare<detail::CompareType::STRCMP, false>(
+    return detail::compare::compare<detail::OperationType::STR, false>(
         (const unsigned char*)x1, (const unsigned char*)x2, len
     );
 }
@@ -210,7 +210,7 @@ inline int32_t strcmp(
 inline int32_t strcasecmp(
     const char* const x1, const char* const x2
 ) noexcept {
-    return detail::compare<detail::CompareType::STRCASECMP, true>(
+    return detail::compare::compare<detail::OperationType::STRCASE, true>(
         (const unsigned char*)x1, (const unsigned char*)x2
     );
 }
@@ -219,7 +219,7 @@ inline int32_t strcasecmp(
     const char* const x1, const char* const x2,
     const uint32_t len
 ) noexcept {
-    return detail::compare<detail::CompareType::STRCASECMP, false>(
+    return detail::compare::compare<detail::OperationType::STRCASE, false>(
         (const unsigned char*)x1, (const unsigned char*)x2, len
     );
 }
@@ -227,7 +227,7 @@ inline int32_t strcasecmp(
 inline int32_t memcmp(
     const void* const x1, const void* const x2, const uint32_t size
 ) noexcept {
-    return detail::compare<detail::CompareType::MEMCMP, false>(
+    return detail::compare::compare<detail::OperationType::MEM, false>(
         (const unsigned char*)x1, (const unsigned char*)x2, size
     );
 }
@@ -273,7 +273,7 @@ inline SimdT::reg_t detail::lower_reg(const typename SimdT::reg_t v) noexcept {
 
 template <typename SimdT>
 requires detail::SimdBackendLike<SimdT>
-inline SimdT::mask_t detail::str_mask(
+inline SimdT::mask_t detail::compare::str_mask(
     const typename SimdT::reg_t vx1,
     const typename SimdT::reg_t vx2
 ) noexcept {
@@ -288,13 +288,12 @@ inline SimdT::mask_t detail::str_mask(
     const reg_t is_zero = simd_t::cmpeq_epi8(vx1, simd_t::setzero());
 
     /* Merge the equal and is_zero regs and get the common mask */
-    const reg_t good = simd_t::andnot(is_zero, equal);
-    return simd_t::movemask_epi8(good);
+    return simd_t::movemask_epi8(simd_t::andnot(is_zero, equal));
 }
 
 template <typename SimdT>
 requires detail::SimdBackendLike<SimdT>
-inline SimdT::mask_t detail::str_case_mask(
+inline SimdT::mask_t detail::compare::str_case_mask(
     const typename SimdT::reg_t vx1,
     const typename SimdT::reg_t vx2
 ) noexcept {
@@ -304,18 +303,18 @@ inline SimdT::mask_t detail::str_case_mask(
 
     /* Compare two sides in the common case */
     const reg_t equal =
-        simd_t::cmpeq_epi8(lower_reg<SimdT>(vx1), lower_reg<SimdT>(vx2));
+        simd_t::cmpeq_epi8(lower_reg<simd_t>(vx1), lower_reg<simd_t>(vx2));
 
     /* Compare for a null-terminator (lowering doesn't touch the zero) */
-    const reg_t is_zero = simd_t::cmpeq_epi8(vx1, SimdT::setzero());
+    const reg_t is_zero = simd_t::cmpeq_epi8(vx1, simd_t::setzero());
 
     /* Merge the equal and is_zero regs and get the common mask */
-    return SimdT::movemask_epi8(simd_t::andnot(is_zero, equal));
+    return simd_t::movemask_epi8(simd_t::andnot(is_zero, equal));
 }
 
 template <typename SimdT>
 requires detail::SimdBackendLike<SimdT>
-inline SimdT::mask_t detail::mem_mask(
+inline SimdT::mask_t detail::compare::mem_mask(
     const typename SimdT::reg_t vx1,
     const typename SimdT::reg_t vx2
 ) noexcept {
@@ -330,8 +329,8 @@ inline SimdT::mask_t detail::mem_mask(
     return simd_t::movemask_epi8(equal);
 }
 
-template <detail::CompareType CompareTypeE, bool IgnoreSize>
-inline int32_t detail::compare(
+template <detail::OperationType CompareType, bool IgnoreSize>
+inline int32_t detail::compare::compare(
     const unsigned char* x1, const unsigned char* x2,
     uint32_t size
 ) noexcept {
@@ -346,7 +345,7 @@ inline int32_t detail::compare(
 
         /* How many bytes we can safely process in this iteration */
         uint32_t room;
-        if constexpr (CompareTypeE == CompareType::MEMCMP)
+        if constexpr (CompareType == OperationType::MEM)
             room = size;
         else if constexpr (IgnoreSize)
             room = page_room(x1, x2);
@@ -356,11 +355,11 @@ inline int32_t detail::compare(
 
         [[maybe_unused]] int32_t result;
 #ifdef SUPPORT_AVX2
-        if (compare_blocks<256, CompareTypeE>(x1, x2, room, result))
+        if (compare_blocks<256, CompareType>(x1, x2, room, result))
             return result;
 #endif
 #ifdef SUPPORT_SSE2
-        if (compare_blocks<128, CompareTypeE>(x1, x2, room, result))
+        if (compare_blocks<128, CompareType>(x1, x2, room, result))
             return result;
 #endif
         /* Scalar tail: the rest of the room (less than one register) */
@@ -368,7 +367,7 @@ inline int32_t detail::compare(
             /* If we found the difference */
             if (*x1 != *x2) {
                 /* For ignore case compare */
-                if constexpr (CompareTypeE == CompareType::STRCASECMP) {
+                if constexpr (CompareType == OperationType::STRCASE) {
                     /* Check for a swapped case of ascii alphabet */
                     if (const unsigned char c1 = to_lower_ascii(*x1),
                                             c2 = to_lower_ascii(*x2);
@@ -381,7 +380,7 @@ inline int32_t detail::compare(
             }
 
             /* Check for the null-terminator */
-            if constexpr (CompareTypeE != CompareType::MEMCMP)
+            if constexpr (CompareType != OperationType::MEM)
                 if (*x1 == '\0') return 0;
         }
 
@@ -390,9 +389,9 @@ inline int32_t detail::compare(
     }
 }
 
-template <uint32_t Bits, detail::CompareType CompareTypeE>
+template <uint32_t Bits, detail::OperationType CompareType>
 requires detail::SimdBackendLike<detail::SimdBackend<Bits>>
-inline bool detail::compare_blocks(
+inline bool detail::compare::compare_blocks(
     const unsigned char*& x1, const unsigned char*& x2,
     uint32_t& room, int32_t& result
 ) noexcept {
@@ -412,7 +411,7 @@ inline bool detail::compare_blocks(
     ) noexcept -> bool {
         /* Load the data to the reg */
         reg_t vx1, vx2;
-        if constexpr (CompareTypeE == CompareType::MEMCMP) {
+        if constexpr (CompareType == OperationType::MEM) {
             vx1 = simd_t::loadu(ptr1);
             vx2 = simd_t::loadu(ptr2);
         } else {
@@ -422,9 +421,9 @@ inline bool detail::compare_blocks(
 
         /* Save the equal mask here */
         Bitmask<mask_t> mask;
-        if constexpr (CompareTypeE == CompareType::STRCMP)
+        if constexpr (CompareType == OperationType::STR)
             mask = str_mask<simd_t>(vx1, vx2);
-        else if constexpr (CompareTypeE == CompareType::STRCASECMP)
+        else if constexpr (CompareType == OperationType::STRCASE)
             mask = str_case_mask<simd_t>(vx1, vx2);
         else
             mask = mem_mask<simd_t>(vx1, vx2);
@@ -434,7 +433,7 @@ inline bool detail::compare_blocks(
 
         /* Save the difference */
         const uint32_t index = mask.CountOnesRight();
-        if constexpr (CompareTypeE == CompareType::STRCASECMP)
+        if constexpr (CompareType == OperationType::STRCASE)
             result = (int32_t)to_lower_ascii(ptr1[index]) -
                      (int32_t)to_lower_ascii(ptr2[index]);
         else
