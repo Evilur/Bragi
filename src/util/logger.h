@@ -54,11 +54,10 @@ public:
         FATAL_LEVEL
     };
 
-    [[gnu::format(printf, 3, 4)]]
     static void Log(
         FILE* stream, LogLevel log_level,
         const char* format, ...
-    );
+    ) __attribute__((format(printf, 3, 4)));
 
 private:
     static constexpr const char* const COLOR_CODE_STR[] = {
