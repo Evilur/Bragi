@@ -395,7 +395,7 @@ inline constexpr int32_t String::Compare(
         while (*x1 && *x1 == *x2) ++x1, ++x2;
         return (unsigned char)*x1 - (unsigned char)*x2;
     }
-    return SIMD::StrCmp(
+    return simd::strcmp(
         (const unsigned char*)x1, (const unsigned char*)x2
     );
 }
@@ -407,7 +407,7 @@ inline constexpr int32_t String::Compare(
         while (len && *x1 && *x1 == *x2) ++x1, ++x2, --len;
         return len ? (unsigned char)*x1 - (unsigned char)*x2 : 0;
     }
-    return SIMD::StrCmp(
+    return simd::strcmp(
         (const unsigned char*)x1, (const unsigned char*)x2, len
     );
 }
