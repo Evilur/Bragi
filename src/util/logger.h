@@ -1,8 +1,10 @@
 #pragma once
 
+#include <cstdarg>
 #include <cstdint>
 #include <cstdio>
 #include <ctime>
+#include <utility>
 
 #define LOG_LEVEL 0
 
@@ -53,11 +55,11 @@ public:
         FATAL_LEVEL
     };
 
-    template <typename... Args>
-    static void Log(FILE* stream,
-                    LogLevel log_level,
-                    const char* format,
-                    Args... args);
+    [[gnu::format(printf, 3, 4)]]
+    static void Log(
+        FILE* stream, LogLevel log_level,
+        const char* format, ...
+    );
 
 private:
     static constexpr const char* const COLOR_CODE_STR[] = {
@@ -69,11 +71,10 @@ private:
     };
 };
 
-template <typename... Args>
-inline void Logger::Log(FILE* const stream,
-                        const LogLevel log_level,
-                        const char* const format,
-                        Args... args) {
+inline void Logger::Log(
+    FILE* const stream, const LogLevel log_level,
+    const char* const format, ...
+) {
     /* Get current time */
     constexpr int32_t time_buffer_size = 20;
     char time_buffer[time_buffer_size];
@@ -84,15 +85,15 @@ inline void Logger::Log(FILE* const stream,
 
     /* Print the prefix */
     fprintf(stream, "%s[%s] %s",
-            COLOR_CODE_STR[log_level],
+            COLOR_CODE_STR[(uint32_t)log_level],
             time_buffer,
-            LOG_LEVEL_STR[log_level]);
+            LOG_LEVEL_STR[(uint32_t)log_level]);
 
     /* Print the message */
-    if constexpr (sizeof...(Args) > 0)
-        fprintf(stream, format, args...);
-    else
-        fputs(format, stream);
+    va_list args;
+    va_start(args, format);
+    vfprintf(stream, format, args);
+    va_end(args);
 
     /* Print a new line char */
     fputc('\n', stream);
