@@ -8,7 +8,6 @@
 #include <cstdint>
 #include <immintrin.h>
 #include <unistd.h>
-#include <cstddef>
 #include <type_traits>
 
 namespace simd_detail {
@@ -103,6 +102,12 @@ private:
     static constexpr std::uintptr_t K_PAGE_SIZE = 4096;
     static constexpr std::uintptr_t K_PAGE_MASK = K_PAGE_SIZE - 1;
 
+    enum CompareType : uint8_t {
+        STRING_COMPARE,
+        STRING_LOWER_CASE_COMPARE,
+        RAW_BUFFER_COMPARE
+    };
+
     [[nodiscard]]
     static uint32_t PageRoom(const void* ptr) noexcept;
 
@@ -111,14 +116,38 @@ private:
         const void* ptr1, const void* ptr2
     ) noexcept;
 
-    template <bool IsString, bool IgnoreSize>
+    template <typename SimdT>
+    requires simd_detail::SimdType<SimdT>
+    [[nodiscard]]
+    static SimdT::mask_t StringMask(
+        const SimdT::reg_t vx1,
+        const SimdT::reg_t vx2
+    ) noexcept;
+
+    template <typename SimdT>
+    requires simd_detail::SimdType<SimdT>
+    [[nodiscard]]
+    static SimdT::mask_t StringLowerCaseMask(
+        const SimdT::reg_t vx1,
+        const SimdT::reg_t vx2
+    ) noexcept;
+
+    template <typename SimdT>
+    requires simd_detail::SimdType<SimdT>
+    [[nodiscard]]
+    static SimdT::mask_t RawBufferMask(
+        const SimdT::reg_t vx1,
+        const SimdT::reg_t vx2
+    ) noexcept;
+
+    template <CompareType CompareTypeE, bool IgnoreSize>
     [[nodiscard]]
     static int32_t Compare(
         const unsigned char* x1, const unsigned char* x2,
-        uint32_t size
+        uint32_t size = 0
     ) noexcept;
 
-    template <uint32_t Bits, bool IsString>
+    template <uint32_t Bits, CompareType CompareTypeE>
     requires simd_detail::SimdType<simd_detail::SimdBackend<Bits>>
     [[nodiscard]]
     static bool CompareBlocks(
@@ -129,17 +158,17 @@ private:
 
 inline int32_t SIMD::StrCmp(
     const unsigned char* const x1, const unsigned char* const x2
-) noexcept { return Compare<true, true>(x1, x2, UINT32_MAX); }
+) noexcept { return Compare<STRING_COMPARE, true>(x1, x2); }
 
 inline int32_t SIMD::StrCmp(
     const unsigned char* const x1, const unsigned char* const x2,
     const uint32_t len
-) noexcept { return Compare<true, false>(x1, x2, len); }
+) noexcept { return Compare<STRING_COMPARE, false>(x1, x2, len); }
 
 inline int32_t SIMD::MemCmp(
     const void* const x1, const void* const x2, const uint32_t size
 ) noexcept {
-    return Compare<false, false>(
+    return Compare<RAW_BUFFER_COMPARE, false>(
         (const unsigned char*)x1, (const unsigned char*)x2, size
     );
 }
@@ -157,7 +186,58 @@ inline uint32_t SIMD::PageRoom(
     return K_PAGE_SIZE - offset;
 }
 
-template <bool IsString, bool IgnoreSize>
+template <typename SimdT>
+requires simd_detail::SimdType<SimdT>
+[[nodiscard]]
+inline SimdT::mask_t SIMD::StringMask(
+    const SimdT::reg_t vx1,
+    const SimdT::reg_t vx2
+) noexcept {
+    /* Get the simd wrapper */
+    using simd = SimdT;
+    using reg_t = simd::reg_t;
+
+    /* Compare two sides */
+    const reg_t equal = simd::cmpeq_epi8(vx1, vx2);
+
+    /* Compare for a null-terminator */
+    const reg_t zero = simd::setzero();
+    const reg_t is_zero = simd::cmpeq_epi8(vx1, zero);
+
+    /* Merge the equal and is_zero regs and get the common mask */
+    const reg_t good = simd::andnot(is_zero, equal);
+    return simd::movemask_epi8(good);
+}
+
+template <typename SimdT>
+requires simd_detail::SimdType<SimdT>
+[[nodiscard]]
+inline SimdT::mask_t SIMD::StringLowerCaseMask(
+    const SimdT::reg_t vx1,
+    const SimdT::reg_t vx2
+) noexcept {
+    return 0x0;
+}
+
+template <typename SimdT>
+requires simd_detail::SimdType<SimdT>
+[[nodiscard]]
+inline SimdT::mask_t SIMD::RawBufferMask(
+    const SimdT::reg_t vx1,
+    const SimdT::reg_t vx2
+) noexcept {
+    /* Get the simd wrapper */
+    using simd = SimdT;
+    using reg_t = simd::reg_t;
+
+    /* Compare two sides */
+    const reg_t equal = simd::cmpeq_epi8(vx1, vx2);
+
+    /* Return the 'equal' mask */
+    return simd::movemask_epi8(equal);
+}
+
+template <SIMD::CompareType CompareTypeE, bool IgnoreSize>
 inline int32_t SIMD::Compare(
     const unsigned char* x1, const unsigned char* x2,
     uint32_t size
@@ -173,7 +253,7 @@ inline int32_t SIMD::Compare(
 
         /* How many bytes we can safely process in this iteration */
         uint32_t room;
-        if constexpr (!IsString)
+        if constexpr (CompareTypeE == RAW_BUFFER_COMPARE)
             room = size;
         else if constexpr (IgnoreSize)
             room = PageRoom(x1, x2);
@@ -183,11 +263,11 @@ inline int32_t SIMD::Compare(
 
         int32_t result;
 #ifdef SUPPORT_AVX2
-        if (CompareBlocks<256, IsString>(x1, x2, room, result))
+        if (CompareBlocks<256, CompareTypeE>(x1, x2, room, result))
             return result;
 #endif
 #ifdef SUPPORT_SSE2
-        if (CompareBlocks<128, IsString>(x1, x2, room, result))
+        if (CompareBlocks<128, CompareTypeE>(x1, x2, room, result))
             return result;
 #endif
         /* Scalar tail: the rest of the room (less than one register) */
@@ -196,15 +276,16 @@ inline int32_t SIMD::Compare(
             if (*x1 != *x2) return (int32_t)*x1 - (int32_t)*x2;
 
             /* Check for the null-terminator */
-            if constexpr (IsString) if (*x1 == '\0') return 0;
+            if constexpr (CompareTypeE != RAW_BUFFER_COMPARE)
+                if (*x1 == '\0') return 0;
         }
 
-        /* We have consumed exactly `total` bytes */
+        /* We have consumed exactly total bytes */
         if constexpr (!IgnoreSize) size -= total;
     }
 }
 
-template <uint32_t Bits, bool IsString>
+template <uint32_t Bits, SIMD::CompareType CompareTypeE>
 requires simd_detail::SimdType<simd_detail::SimdBackend<Bits>>
 inline bool SIMD::CompareBlocks(
     const unsigned char*& x1, const unsigned char*& x2,
@@ -212,8 +293,8 @@ inline bool SIMD::CompareBlocks(
 ) noexcept {
     /* Get the simd wrapper */
     using simd = simd_detail::SimdBackend<Bits>;
-    using reg_t = typename simd::reg_t;
-    using mask_t = typename simd::mask_t;
+    using reg_t = simd::reg_t;
+    using mask_t = simd::mask_t;
 
     /* Less than one register: nothing to do (and nothing to step back into) */
     if (room < sizeof(reg_t)) return false;
@@ -228,25 +309,14 @@ inline bool SIMD::CompareBlocks(
         const reg_t vx1 = simd::loadu(ptr1);
         const reg_t vx2 = simd::loadu(ptr2);
 
-        /* Compare two sides */
-        const reg_t equal = simd::cmpeq_epi8(vx1, vx2);
-
         /* Save the equal mask here */
         Bitmask<mask_t> mask;
-
-        /* Check for a string */
-        if constexpr (IsString) {
-            /* Compare for a null-terminator */
-            const reg_t zero = simd::setzero();
-            const reg_t is_zero = simd::cmpeq_epi8(vx1, zero);
-
-            /* Merge the equal and is_zero regs and get the common mask */
-            const reg_t good = simd::andnot(is_zero, equal);
-            mask = simd::movemask_epi8(good);
-        } else {
-            /* Get the equal mask */
-            mask = simd::movemask_epi8(equal);
-        }
+        if constexpr (CompareTypeE == STRING_COMPARE)
+            mask = StringMask<simd>(vx1, vx2);
+        else if constexpr (CompareTypeE == STRING_LOWER_CASE_COMPARE)
+            mask = StringLowerCaseMask<simd>(vx1, vx2);
+        else
+            mask = RawBufferMask<simd>(vx1, vx2);
 
         /* All chars are equal and there is no null-terminator */
         if (mask.All()) return false;
