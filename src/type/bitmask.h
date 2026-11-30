@@ -121,19 +121,19 @@ noexcept { return (_mask & (1u << index)) > 0; }
 
 template <typename T>
 inline constexpr uint32_t Bitmask<T>::CountOnesLeft() const
-noexcept { return std::countl_one(_mask); }
+noexcept { return (uint32_t)std::countl_one(_mask); }
 
 template <typename T>
 inline constexpr uint32_t Bitmask<T>::CountOnesRight() const
-noexcept { return std::countr_one(_mask); }
+noexcept { return (uint32_t)std::countr_one(_mask); }
 
 template <typename T>
 inline constexpr uint32_t Bitmask<T>::CountZeroesLeft() const
-noexcept { return std::countl_zero(_mask); }
+noexcept { return (uint32_t)std::countl_zero(_mask); }
 
 template <typename T>
 inline constexpr uint32_t Bitmask<T>::CountZeroesRight() const
-noexcept { return std::countr_zero(_mask); }
+noexcept { return (uint32_t)std::countr_zero(_mask); }
 
 template <typename T>
 inline constexpr void Bitmask<T>::Set(const uint8_t index)

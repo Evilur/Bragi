@@ -17,31 +17,19 @@
 namespace simd {
 
 [[nodiscard]]
-int32_t strcmp(
-    const unsigned char* x1, const unsigned char* x2
-) noexcept;
+int32_t strcmp(const char* x1, const char* x2) noexcept;
 
 [[nodiscard]]
-int32_t strcmp(
-    const unsigned char* x1, const unsigned char* x2,
-    uint32_t len
-) noexcept;
+int32_t strcmp(const char* x1, const char* x2, uint32_t len) noexcept;
 
 [[nodiscard]]
-int32_t strcasecmp(
-    const unsigned char* x1, const unsigned char* x2
-) noexcept;
+int32_t strcasecmp(const char* x1, const char* x2) noexcept;
 
 [[nodiscard]]
-int32_t strcasecmp(
-    const unsigned char* x1, const unsigned char* x2,
-    uint32_t len
-) noexcept;
+int32_t strcasecmp(const char* x1, const char* x2, uint32_t len) noexcept;
 
 [[nodiscard]]
-int32_t memcmp(
-    const void* x1, const void* x2, uint32_t size
-) noexcept;
+int32_t memcmp(const void* x1, const void* x2, uint32_t size) noexcept;
 
 namespace detail {
 
@@ -87,7 +75,7 @@ struct SimdBackend<BITS> final {                                              \
     { return PFX##_loadu_si##BITS((const reg_t*)(p)); }                       \
                                                                               \
     [[nodiscard]]                                                             \
-    __attribute__((no_sanitize_address, noinline))                            \
+    __attribute__((no_sanitize_address))                                      \
     static inline reg_t loadu_string(const void* p) noexcept                  \
     { return PFX##_loadu_si##BITS((const reg_t*)(p)); }                       \
                                                                               \
@@ -139,8 +127,8 @@ SIMD_DEFINE_BACKEND(256, _mm256)
 #undef SIMD_DEFINE_BACKEND
 #endif // ARCH_X86
 
-inline constexpr std::uintptr_t K_PAGE_SIZE = 4096;
-inline constexpr std::uintptr_t K_PAGE_MASK = K_PAGE_SIZE - 1;
+inline constexpr uint64_t K_PAGE_SIZE = 4096;
+inline constexpr uint64_t K_PAGE_MASK = K_PAGE_SIZE - 1;
 
 enum class CompareType : uint8_t {
     STRCMP,
@@ -204,31 +192,35 @@ bool compare_blocks(
 
 } // namespace detail
 
-inline int32_t strcmp(
-    const unsigned char* const x1, const unsigned char* const x2
-) noexcept {
-    return detail::compare<detail::CompareType::STRCMP, true>(x1, x2);
+inline int32_t strcmp(const char* const x1, const char* const x2) noexcept {
+    return detail::compare<detail::CompareType::STRCMP, true>(
+        (const unsigned char*)x1, (const unsigned char*)x2
+    );
 }
 
 inline int32_t strcmp(
-    const unsigned char* const x1, const unsigned char* const x2,
+    const char* const x1, const char* const x2,
     const uint32_t len
 ) noexcept {
-    return detail::compare<detail::CompareType::STRCMP, false>(x1, x2, len);
+    return detail::compare<detail::CompareType::STRCMP, false>(
+        (const unsigned char*)x1, (const unsigned char*)x2, len
+    );
 }
 
 inline int32_t strcasecmp(
-    const unsigned char* const x1, const unsigned char* const x2
+    const char* const x1, const char* const x2
 ) noexcept {
-    return detail::compare<detail::CompareType::STRCASECMP, true>(x1, x2);
+    return detail::compare<detail::CompareType::STRCASECMP, true>(
+        (const unsigned char*)x1, (const unsigned char*)x2
+    );
 }
 
 inline int32_t strcasecmp(
-    const unsigned char* const x1, const unsigned char* const x2,
+    const char* const x1, const char* const x2,
     const uint32_t len
 ) noexcept {
     return detail::compare<detail::CompareType::STRCASECMP, false>(
-        x1, x2, len
+        (const unsigned char*)x1, (const unsigned char*)x2, len
     );
 }
 
@@ -241,20 +233,21 @@ inline int32_t memcmp(
 }
 
 inline uint32_t detail::page_room(const void* const ptr)
-noexcept { return K_PAGE_SIZE - ((std::uintptr_t)ptr & K_PAGE_MASK); }
+noexcept { return K_PAGE_SIZE - ((uint64_t)ptr & K_PAGE_MASK); }
 
 inline uint32_t detail::page_room(
     const void* const ptr1, const void* const ptr2
 ) noexcept {
-    const std::uintptr_t offset = max(
-        (std::uintptr_t)ptr1 & K_PAGE_MASK,
-        (std::uintptr_t)ptr2 & K_PAGE_MASK
-    );
-    return K_PAGE_SIZE - offset;
+    return (uint32_t)(K_PAGE_SIZE - max(
+        (uint64_t)ptr1 & K_PAGE_MASK,
+        (uint64_t)ptr2 & K_PAGE_MASK
+    ));
 }
 
 inline unsigned char detail::to_lower_ascii(const unsigned char c)
-noexcept { return (unsigned char)(c | ((c - 'A') < 26u ? 0x20u : 0x0u)); }
+noexcept {
+    return (unsigned char)(c | ((unsigned)(c - 'A') < 26u ? 0x20u : 0x0u));
+}
 
 template <typename SimdT>
 requires detail::SimdBackendLike<SimdT>
@@ -361,7 +354,7 @@ inline int32_t detail::compare(
             room = min(page_room(x1, x2), size);
         const uint32_t total = room;
 
-        int32_t result;
+        [[maybe_unused]] int32_t result;
 #ifdef SUPPORT_AVX2
         if (compare_blocks<256, CompareTypeE>(x1, x2, room, result))
             return result;
@@ -453,7 +446,7 @@ inline bool detail::compare_blocks(
     /* Main loop: whole registers (the same as it was before) */
     do {
         if (compare(x1, x2)) return true;
-        room -= sizeof(reg_t);
+        room -= (uint32_t)sizeof(reg_t);
         x1   += sizeof(reg_t);
         x2   += sizeof(reg_t);
     } while (room >= sizeof(reg_t));
