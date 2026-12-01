@@ -1,6 +1,6 @@
 #pragma once
 
-#include "util/simd.h"
+#include "simd/compare.h"
 
 #include <cstdint>
 #include <cstring>
