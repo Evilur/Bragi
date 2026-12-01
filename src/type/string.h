@@ -1,5 +1,6 @@
 #pragma once
 
+#include "simd/find.h"
 #include "simd/compare.h"
 
 #include <cstdint>
@@ -17,7 +18,7 @@ public:
         std::is_same_v<T, char*>, int> = 0>
     constexpr String(T string);
 
-    template <uint32_t N>
+    template <size_t N>
     constexpr String(const char (&string)[N]);
 
     constexpr String(const char* string, uint64_t string_len);
@@ -47,7 +48,7 @@ public:
     [[nodiscard]]
     constexpr bool operator==(T other) const noexcept;
 
-    template <uint32_t N>
+    template <size_t N>
     [[nodiscard]]
     constexpr bool operator==(const char (&other)[N]) const noexcept;
 
@@ -60,7 +61,7 @@ public:
     [[nodiscard]]
     constexpr bool operator!=(T other) const noexcept;
 
-    template <uint32_t N>
+    template <size_t N>
     [[nodiscard]]
     constexpr bool operator!=(const char (&other)[N]) const noexcept;
 
@@ -74,7 +75,7 @@ public:
     constexpr operator std::string_view() const noexcept;
 
     [[nodiscard]]
-    constexpr uint32_t Length() const noexcept;
+    constexpr size_t Length() const noexcept;
 
     [[nodiscard]]
     constexpr bool IsEmpty() const noexcept;
@@ -88,7 +89,7 @@ public:
 
 private:
     char* _string;
-    uint32_t _len;
+    size_t _len;
 
 public:
     template<typename... Args>
@@ -108,13 +109,13 @@ public:
     template <typename T>
     [[nodiscard]]
     static constexpr T ToInt(
-        const char* string, uint32_t len, bool& overflow
+        const char* string, size_t len, bool& overflow
     ) noexcept;
 
     template <typename T>
     [[nodiscard]]
     static constexpr T ToInt(
-        const char* string, uint32_t len,
+        const char* string, size_t len,
         const char*& after_ptr, bool& overflow
     ) noexcept;
 
@@ -131,13 +132,13 @@ public:
     template <typename T>
     [[nodiscard]]
     static constexpr T HexToInt(
-        const char* string, uint32_t len, bool& overflow
+        const char* string, size_t len, bool& overflow
     ) noexcept;
 
     template <typename T>
     [[nodiscard]]
     static constexpr T HexToInt(
-        const char* string, uint32_t len,
+        const char* string, size_t len,
         const char*& after_ptr, bool& overflow
     ) noexcept;
 
@@ -146,7 +147,7 @@ public:
 
     [[nodiscard]]
     static constexpr int32_t Compare(
-        const char* x1, const char* x2, uint32_t len
+        const char* x1, const char* x2, size_t len
     ) noexcept;
 
     [[nodiscard]]
@@ -154,7 +155,7 @@ public:
 
     [[nodiscard]]
     static constexpr bool Equal(
-        const char* x1, const char* x2, uint32_t len
+        const char* x1, const char* x2, size_t len
     ) noexcept;
 
     [[nodiscard]]
@@ -164,11 +165,11 @@ public:
 
     [[nodiscard]]
     static constexpr bool EqualIgnoreCase(
-        const char* x1, const char* x2, uint32_t len
+        const char* x1, const char* x2, size_t len
     ) noexcept;
 
     [[nodiscard]]
-    static constexpr uint32_t Length(const char* string) noexcept;
+    static constexpr size_t Length(const char* string) noexcept;
 
 private:
     template <typename T, uint32_t Base>
@@ -180,11 +181,11 @@ private:
     template <typename T, uint32_t Base>
     [[nodiscard]]
     static constexpr T ToIntBase(
-        const char*& string, uint32_t len, bool& overflow
+        const char*& string, size_t len, bool& overflow
     ) noexcept;
 
     static constexpr void Copy(
-        char* const dest, const char* const src, const uint32_t size
+        char* const dest, const char* const src, const size_t size
     ) noexcept;
 };
 
@@ -201,7 +202,7 @@ template <typename T,
 inline constexpr String::String(const T string)
     : String(string, string != nullptr ? Length(string) : 0) { }
 
-template <uint32_t N>
+template <size_t N>
 inline constexpr String::String(const char (&string)[N])
 : String(string, N - 1) { }
 
@@ -290,7 +291,7 @@ template <typename T,
 inline constexpr bool String::operator==(const T other) const
 noexcept { return Equal(_string, other); }
 
-template <uint32_t N>
+template <size_t N>
 inline constexpr bool String::operator==(const char (&other)[N]) const
 noexcept { return _len == N - 1 && Equal(_string, other, N - 1); }
 
@@ -304,7 +305,7 @@ template <typename T,
 inline constexpr bool String::operator!=(const T other) const
 noexcept { return !Equal(_string, other); }
 
-template <uint32_t N>
+template <size_t N>
 inline constexpr bool String::operator!=(const char (&other)[N]) const
 noexcept { return _len != N - 1 || !Equal(_string, other, N - 1); }
 
@@ -318,7 +319,7 @@ const noexcept { return { _string, _len }; }
 
 inline constexpr String::~String() noexcept { delete[] _string; }
 
-inline constexpr uint32_t String::Length() const noexcept { return _len; }
+inline constexpr size_t String::Length() const noexcept { return _len; }
 
 inline constexpr bool String::IsEmpty() const noexcept { return _len == 0; }
 
@@ -351,12 +352,12 @@ inline constexpr T String::ToInt(
 
 template <typename T>
 inline constexpr T String::ToInt(
-    const char* string, uint32_t len, bool& overflow
+    const char* string, size_t len, bool& overflow
 ) noexcept { return ToIntBase<T, 10>(string, len, overflow); }
 
 template <typename T>
 inline constexpr T String::ToInt(
-    const char* string, uint32_t len, const char*& after_ptr, bool& overflow
+    const char* string, size_t len, const char*& after_ptr, bool& overflow
 ) noexcept { return ToIntBase<T, 10>(after_ptr = string, len, overflow); }
 
 template <typename T>
@@ -371,12 +372,12 @@ inline constexpr T String::HexToInt(
 
 template <typename T>
 inline constexpr T String::HexToInt(
-    const char* string, uint32_t len, bool& overflow
+    const char* string, size_t len, bool& overflow
 ) noexcept { return ToIntBase<T, 16>(string, len, overflow); }
 
 template <typename T>
 inline constexpr T String::HexToInt(
-    const char* string, uint32_t len, const char*& after_ptr, bool& overflow
+    const char* string, size_t len, const char*& after_ptr, bool& overflow
 ) noexcept { return ToIntBase<T, 16>(after_ptr = string, len, overflow); }
 
 template <typename... Args>
@@ -400,7 +401,7 @@ inline constexpr int32_t String::Compare(
 }
 
 inline constexpr int32_t String::Compare(
-    const char* x1, const char* x2, uint32_t len
+    const char* x1, const char* x2, size_t len
 ) noexcept {
     if consteval {
         if (len == 0 || x1 == x2) return 0;
@@ -417,7 +418,7 @@ inline constexpr bool String::Equal(
 }
 
 inline constexpr bool String::Equal(
-    const char* x1, const char* x2, uint32_t len
+    const char* x1, const char* x2, size_t len
 ) noexcept {
     return Compare(x1, x2, len) == 0;
 }
@@ -441,7 +442,7 @@ inline constexpr bool String::EqualIgnoreCase(
 }
 
 inline constexpr bool String::EqualIgnoreCase(
-    const char* x1, const char* x2, uint32_t len
+    const char* x1, const char* x2, size_t len
 ) noexcept {
     if consteval {
         if (x1 == x2) return true;
@@ -459,12 +460,13 @@ inline constexpr bool String::EqualIgnoreCase(
     return simd::strncasecmp(x1, x2, len) == 0;
 }
 
-inline constexpr uint32_t String::Length(const char* const string) noexcept {
+inline constexpr size_t String::Length(const char* const string) noexcept {
     if consteval {
-        uint32_t len = 0;
+        size_t len = 0;
         while (string[len]) ++len;
         return len;
-    } else { return strlen(string); }
+    }
+    return simd::strlen(string);
 }
 
 template <typename T, uint32_t Base>
@@ -534,7 +536,7 @@ inline constexpr T String::ToIntBase(
 
 template <typename T, uint32_t Base>
 inline constexpr T String::ToIntBase(
-    const char*& string, uint32_t len, bool& overflow
+    const char*& string, size_t len, bool& overflow
 ) noexcept {
     /* Check for integer */
     static_assert(
@@ -599,10 +601,10 @@ inline constexpr T String::ToIntBase(
 }
 
 inline constexpr void String::Copy(
-    char* const dest, const char* const src, const uint32_t size
+    char* const dest, const char* const src, const size_t size
 ) noexcept {
     if consteval {
-        for (uint32_t i = 0; i < size; ++i)
+        for (size_t i = 0; i < size; ++i)
             dest[i] = src[i];
     } else { memcpy(dest, src, size); }
 }

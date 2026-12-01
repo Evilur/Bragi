@@ -16,7 +16,7 @@
  */
 namespace simd::detail {
 
-template <uint32_t Bits>
+template <size_t Bits>
 struct SimdBackend;
 
 template <typename T>
@@ -113,10 +113,10 @@ SIMD_DEFINE_BACKEND(256, _mm256)
 enum class OperationType : uint8_t { STR, STRCASE, MEM };
 
 [[nodiscard]]
-uint32_t page_room(const void* ptr) noexcept;
+size_t page_room(const void* ptr) noexcept;
 
 [[nodiscard]]
-uint32_t page_room(
+size_t page_room(
     const void* ptr1, const void* ptr2
 ) noexcept;
 
@@ -131,18 +131,18 @@ SimdT::reg_t lower_reg(const typename SimdT::reg_t v) noexcept;
 /** Initializations */
 /********************/
 
-inline constexpr uint64_t K_PAGE_SIZE = 4096;
-inline constexpr uint64_t K_PAGE_MASK = K_PAGE_SIZE - 1;
+inline constexpr size_t K_PAGE_SIZE = 4096;
+inline constexpr size_t K_PAGE_MASK = K_PAGE_SIZE - 1;
 
-inline uint32_t page_room(const void* const ptr)
-noexcept { return K_PAGE_SIZE - ((uint64_t)ptr & K_PAGE_MASK); }
+inline size_t page_room(const void* const ptr)
+noexcept { return K_PAGE_SIZE - ((size_t)ptr & K_PAGE_MASK); }
 
-inline uint32_t page_room(
+inline size_t page_room(
     const void* const ptr1, const void* const ptr2
 ) noexcept {
-    return (uint32_t)(K_PAGE_SIZE - max(
-        (uint64_t)ptr1 & K_PAGE_MASK,
-        (uint64_t)ptr2 & K_PAGE_MASK
+    return (size_t)(K_PAGE_SIZE - max(
+        (size_t)ptr1 & K_PAGE_MASK,
+        (size_t)ptr2 & K_PAGE_MASK
     ));
 }
 

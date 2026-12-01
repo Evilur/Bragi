@@ -9,16 +9,16 @@ namespace simd {
 int32_t strcmp(const char* x1, const char* x2) noexcept;
 
 [[nodiscard]]
-int32_t strncmp(const char* x1, const char* x2, uint32_t len) noexcept;
+int32_t strncmp(const char* x1, const char* x2, size_t len) noexcept;
 
 [[nodiscard]]
 int32_t strcasecmp(const char* x1, const char* x2) noexcept;
 
 [[nodiscard]]
-int32_t strncasecmp(const char* x1, const char* x2, uint32_t len) noexcept;
+int32_t strncasecmp(const char* x1, const char* x2, size_t len) noexcept;
 
 [[nodiscard]]
-int32_t memcmp(const void* x1, const void* x2, uint32_t size) noexcept;
+int32_t memcmp(const void* x1, const void* x2, size_t size) noexcept;
 
 namespace detail::compare {
 
@@ -50,15 +50,15 @@ template <OperationType CompareType, bool IgnoreSize>
 [[nodiscard]]
 int32_t compare(
         const unsigned char* x1, const unsigned char* x2,
-        uint32_t size = 0
+        [[maybe_unused]] size_t size = 0
 ) noexcept;
 
-template <uint32_t Bits, OperationType CompareType>
+template <size_t Bits, OperationType CompareType>
 requires SimdBackendLike<SimdBackend<Bits>>
 [[nodiscard]]
 bool compare_blocks(
         const unsigned char*& x1, const unsigned char*& x2,
-        uint32_t& room, int32_t& result
+        size_t& room, int32_t& result
 ) noexcept;
 
 } // namespace detail::compare
@@ -75,7 +75,7 @@ inline int32_t strcmp(const char* const x1, const char* const x2) noexcept {
 
 inline int32_t strncmp(
     const char* const x1, const char* const x2,
-    const uint32_t len
+    const size_t len
 ) noexcept {
     return detail::compare::compare<detail::OperationType::STR, false>(
         (const unsigned char*)x1, (const unsigned char*)x2, len
@@ -92,7 +92,7 @@ inline int32_t strcasecmp(
 
 inline int32_t strncasecmp(
     const char* const x1, const char* const x2,
-    const uint32_t len
+    const size_t len
 ) noexcept {
     return detail::compare::compare<detail::OperationType::STRCASE, false>(
         (const unsigned char*)x1, (const unsigned char*)x2, len
@@ -100,7 +100,7 @@ inline int32_t strncasecmp(
 }
 
 inline int32_t memcmp(
-    const void* const x1, const void* const x2, const uint32_t size
+    const void* const x1, const void* const x2, const size_t size
 ) noexcept {
     return detail::compare::compare<detail::OperationType::MEM, false>(
         (const unsigned char*)x1, (const unsigned char*)x2, size
@@ -170,8 +170,11 @@ inline SimdT::mask_t mem_mask(
 template <detail::OperationType CompareType, bool IgnoreSize>
 inline int32_t compare(
     const unsigned char* x1, const unsigned char* x2,
-    uint32_t size
+    [[maybe_unused]] size_t size
 ) noexcept {
+    static_assert(CompareType != OperationType::MEM || !IgnoreSize,
+                  "memcmp needs the size");
+
     /* Check for the equal pointers */
     if (x1 == x2) return 0;
 
@@ -182,14 +185,14 @@ inline int32_t compare(
             if (size == 0) return 0;
 
         /* How many bytes we can safely process in this iteration */
-        uint32_t room;
+        size_t room;
         if constexpr (CompareType == OperationType::MEM)
             room = size;
         else if constexpr (IgnoreSize)
             room = page_room(x1, x2);
         else
             room = min(page_room(x1, x2), size);
-        const uint32_t total = room;
+        const size_t total = room;
 
         [[maybe_unused]] int32_t result;
 #ifdef SUPPORT_AVX2
@@ -227,11 +230,11 @@ inline int32_t compare(
     }
 }
 
-template <uint32_t Bits, detail::OperationType CompareType>
+template <size_t Bits, detail::OperationType CompareType>
 requires detail::SimdBackendLike<detail::SimdBackend<Bits>>
 inline bool compare_blocks(
     const unsigned char*& x1, const unsigned char*& x2,
-    uint32_t& room, int32_t& result
+    size_t& room, int32_t& result
 ) noexcept {
     /* Get the simd wrapper */
     using simd_t = SimdBackend<Bits>;
@@ -270,7 +273,7 @@ inline bool compare_blocks(
         if (mask.All()) return false;
 
         /* Save the difference */
-        const uint32_t index = mask.CountOnesRight();
+        const size_t index = mask.CountOnesRight();
         if constexpr (CompareType == OperationType::STRCASE)
             result = (int32_t)to_lower_ascii(ptr1[index]) -
                      (int32_t)to_lower_ascii(ptr2[index]);
@@ -283,7 +286,7 @@ inline bool compare_blocks(
     /* Main loop: whole registers (the same as it was before) */
     do {
         if (compare(x1, x2)) return true;
-        room -= (uint32_t)sizeof(reg_t);
+        room -= (size_t)sizeof(reg_t);
         x1   += sizeof(reg_t);
         x2   += sizeof(reg_t);
     } while (room >= sizeof(reg_t));
@@ -293,7 +296,7 @@ inline bool compare_blocks(
      * The overlap is already checked:
      * It is equal and has no null-terminator */
     if (room > 0) {
-        const uint32_t back = sizeof(reg_t) - room;
+        const size_t back = sizeof(reg_t) - room;
         if (compare(x1 - back, x2 - back)) return true;
         x1  += room;
         x2  += room;
