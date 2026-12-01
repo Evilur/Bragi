@@ -3,21 +3,19 @@
 #include "detail.h"
 #include "type/bitmask.h"
 
-#include <cstdint>
-
 namespace simd {
 
 [[nodiscard]]
 int32_t strcmp(const char* x1, const char* x2) noexcept;
 
 [[nodiscard]]
-int32_t strcmp(const char* x1, const char* x2, uint32_t len) noexcept;
+int32_t strncmp(const char* x1, const char* x2, uint32_t len) noexcept;
 
 [[nodiscard]]
 int32_t strcasecmp(const char* x1, const char* x2) noexcept;
 
 [[nodiscard]]
-int32_t strcasecmp(const char* x1, const char* x2, uint32_t len) noexcept;
+int32_t strncasecmp(const char* x1, const char* x2, uint32_t len) noexcept;
 
 [[nodiscard]]
 int32_t memcmp(const void* x1, const void* x2, uint32_t size) noexcept;
@@ -75,7 +73,7 @@ inline int32_t strcmp(const char* const x1, const char* const x2) noexcept {
     );
 }
 
-inline int32_t strcmp(
+inline int32_t strncmp(
     const char* const x1, const char* const x2,
     const uint32_t len
 ) noexcept {
@@ -92,7 +90,7 @@ inline int32_t strcasecmp(
     );
 }
 
-inline int32_t strcasecmp(
+inline int32_t strncasecmp(
     const char* const x1, const char* const x2,
     const uint32_t len
 ) noexcept {

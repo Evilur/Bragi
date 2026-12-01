@@ -407,7 +407,7 @@ inline constexpr int32_t String::Compare(
         while (len && *x1 && *x1 == *x2) ++x1, ++x2, --len;
         return len ? (unsigned char)*x1 - (unsigned char)*x2 : 0;
     }
-    return simd::strcmp(x1, x2, len);
+    return simd::strncmp(x1, x2, len);
 }
 
 inline constexpr bool String::Equal(
@@ -456,7 +456,7 @@ inline constexpr bool String::EqualIgnoreCase(
         }
         return true;
     }
-    return simd::strcasecmp(x1, x2, len) == 0;
+    return simd::strncasecmp(x1, x2, len) == 0;
 }
 
 inline constexpr uint32_t String::Length(const char* const string) noexcept {
