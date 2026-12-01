@@ -22,7 +22,7 @@ int32_t strcasecmp(const char* x1, const char* x2, uint32_t len) noexcept;
 [[nodiscard]]
 int32_t memcmp(const void* x1, const void* x2, uint32_t size) noexcept;
 
-namespace detail {
+namespace detail::compare {
 
 template <typename SimdT>
 requires SimdBackendLike<SimdT>
@@ -63,10 +63,10 @@ bool compare_blocks(
         uint32_t& room, int32_t& result
 ) noexcept;
 
-} // namespace detail
+} // namespace detail::compare
 
 inline int32_t strcmp(const char* const x1, const char* const x2) noexcept {
-    return detail::compare<detail::OperationType::STR, true>(
+    return detail::compare::compare<detail::OperationType::STR, true>(
         (const unsigned char*)x1, (const unsigned char*)x2
     );
 }
@@ -75,7 +75,7 @@ inline int32_t strcmp(
     const char* const x1, const char* const x2,
     const uint32_t len
 ) noexcept {
-    return detail::compare<detail::OperationType::STR, false>(
+    return detail::compare::compare<detail::OperationType::STR, false>(
         (const unsigned char*)x1, (const unsigned char*)x2, len
     );
 }
@@ -83,7 +83,7 @@ inline int32_t strcmp(
 inline int32_t strcasecmp(
     const char* const x1, const char* const x2
 ) noexcept {
-    return detail::compare<detail::OperationType::STRCASE, true>(
+    return detail::compare::compare<detail::OperationType::STRCASE, true>(
         (const unsigned char*)x1, (const unsigned char*)x2
     );
 }
@@ -92,7 +92,7 @@ inline int32_t strcasecmp(
     const char* const x1, const char* const x2,
     const uint32_t len
 ) noexcept {
-    return detail::compare<detail::OperationType::STRCASE, false>(
+    return detail::compare::compare<detail::OperationType::STRCASE, false>(
         (const unsigned char*)x1, (const unsigned char*)x2, len
     );
 }
@@ -100,14 +100,14 @@ inline int32_t strcasecmp(
 inline int32_t memcmp(
     const void* const x1, const void* const x2, const uint32_t size
 ) noexcept {
-    return detail::compare<detail::OperationType::MEM, false>(
+    return detail::compare::compare<detail::OperationType::MEM, false>(
         (const unsigned char*)x1, (const unsigned char*)x2, size
     );
 }
 
 template <typename SimdT>
 requires detail::SimdBackendLike<SimdT>
-inline SimdT::mask_t detail::str_mask(
+inline SimdT::mask_t detail::compare::str_mask(
     const typename SimdT::reg_t vx1,
     const typename SimdT::reg_t vx2
 ) noexcept {
@@ -127,7 +127,7 @@ inline SimdT::mask_t detail::str_mask(
 
 template <typename SimdT>
 requires detail::SimdBackendLike<SimdT>
-inline SimdT::mask_t detail::str_case_mask(
+inline SimdT::mask_t detail::compare::str_case_mask(
     const typename SimdT::reg_t vx1,
     const typename SimdT::reg_t vx2
 ) noexcept {
@@ -148,7 +148,7 @@ inline SimdT::mask_t detail::str_case_mask(
 
 template <typename SimdT>
 requires detail::SimdBackendLike<SimdT>
-inline SimdT::mask_t detail::mem_mask(
+inline SimdT::mask_t detail::compare::mem_mask(
     const typename SimdT::reg_t vx1,
     const typename SimdT::reg_t vx2
 ) noexcept {
@@ -164,7 +164,7 @@ inline SimdT::mask_t detail::mem_mask(
 }
 
 template <detail::OperationType CompareType, bool IgnoreSize>
-inline int32_t detail::compare(
+inline int32_t detail::compare::compare(
     const unsigned char* x1, const unsigned char* x2,
     uint32_t size
 ) noexcept {
@@ -225,7 +225,7 @@ inline int32_t detail::compare(
 
 template <uint32_t Bits, detail::OperationType CompareType>
 requires detail::SimdBackendLike<detail::SimdBackend<Bits>>
-inline bool detail::compare_blocks(
+inline bool detail::compare::compare_blocks(
     const unsigned char*& x1, const unsigned char*& x2,
     uint32_t& room, int32_t& result
 ) noexcept {
