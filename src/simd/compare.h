@@ -65,6 +65,10 @@ bool compare_blocks(
 
 } // namespace detail::compare
 
+/********************/
+/** Initializations */
+/********************/
+
 inline int32_t strcmp(const char* const x1, const char* const x2) noexcept {
     return detail::compare::compare<detail::OperationType::STR, true>(
         (const unsigned char*)x1, (const unsigned char*)x2
@@ -105,9 +109,11 @@ inline int32_t memcmp(
     );
 }
 
+namespace detail::compare {
+
 template <typename SimdT>
 requires detail::SimdBackendLike<SimdT>
-inline SimdT::mask_t detail::compare::str_mask(
+inline SimdT::mask_t str_mask(
     const typename SimdT::reg_t vx1,
     const typename SimdT::reg_t vx2
 ) noexcept {
@@ -127,7 +133,7 @@ inline SimdT::mask_t detail::compare::str_mask(
 
 template <typename SimdT>
 requires detail::SimdBackendLike<SimdT>
-inline SimdT::mask_t detail::compare::str_case_mask(
+inline SimdT::mask_t str_case_mask(
     const typename SimdT::reg_t vx1,
     const typename SimdT::reg_t vx2
 ) noexcept {
@@ -148,7 +154,7 @@ inline SimdT::mask_t detail::compare::str_case_mask(
 
 template <typename SimdT>
 requires detail::SimdBackendLike<SimdT>
-inline SimdT::mask_t detail::compare::mem_mask(
+inline SimdT::mask_t mem_mask(
     const typename SimdT::reg_t vx1,
     const typename SimdT::reg_t vx2
 ) noexcept {
@@ -164,7 +170,7 @@ inline SimdT::mask_t detail::compare::mem_mask(
 }
 
 template <detail::OperationType CompareType, bool IgnoreSize>
-inline int32_t detail::compare::compare(
+inline int32_t compare(
     const unsigned char* x1, const unsigned char* x2,
     uint32_t size
 ) noexcept {
@@ -225,7 +231,7 @@ inline int32_t detail::compare::compare(
 
 template <uint32_t Bits, detail::OperationType CompareType>
 requires detail::SimdBackendLike<detail::SimdBackend<Bits>>
-inline bool detail::compare::compare_blocks(
+inline bool compare_blocks(
     const unsigned char*& x1, const unsigned char*& x2,
     uint32_t& room, int32_t& result
 ) noexcept {
@@ -299,5 +305,7 @@ inline bool detail::compare::compare_blocks(
     /* The whole room is consumed and nothing was found */
     return false;
 }
+
+} // namespace detail::compare
 
 } // namespace simd

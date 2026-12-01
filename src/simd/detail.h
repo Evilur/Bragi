@@ -14,9 +14,7 @@
  * A namespace implementing some fast, SIMD-using functions
  * @author Evilur <the.evilur@gmail.com>
  */
-namespace simd {
-
-namespace detail {
+namespace simd::detail {
 
 template <uint32_t Bits>
 struct SimdBackend;
@@ -112,9 +110,6 @@ SIMD_DEFINE_BACKEND(256, _mm256)
 #undef SIMD_DEFINE_BACKEND
 #endif // ARCH_X86
 
-inline constexpr uint64_t K_PAGE_SIZE = 4096;
-inline constexpr uint64_t K_PAGE_MASK = K_PAGE_SIZE - 1;
-
 enum class OperationType : uint8_t { STR, STRCASE, MEM };
 
 [[nodiscard]]
@@ -132,12 +127,17 @@ requires SimdBackendLike<SimdT>
 [[nodiscard]]
 SimdT::reg_t lower_reg(const typename SimdT::reg_t v) noexcept;
 
-} // namespace detail
+/********************/
+/** Initializations */
+/********************/
 
-inline uint32_t detail::page_room(const void* const ptr)
+inline constexpr uint64_t K_PAGE_SIZE = 4096;
+inline constexpr uint64_t K_PAGE_MASK = K_PAGE_SIZE - 1;
+
+inline uint32_t page_room(const void* const ptr)
 noexcept { return K_PAGE_SIZE - ((uint64_t)ptr & K_PAGE_MASK); }
 
-inline uint32_t detail::page_room(
+inline uint32_t page_room(
     const void* const ptr1, const void* const ptr2
 ) noexcept {
     return (uint32_t)(K_PAGE_SIZE - max(
@@ -146,14 +146,14 @@ inline uint32_t detail::page_room(
     ));
 }
 
-inline unsigned char detail::to_lower_ascii(const unsigned char c)
+inline unsigned char to_lower_ascii(const unsigned char c)
 noexcept {
     return (unsigned char)(c | ((unsigned)(c - 'A') < 26u ? 0x20u : 0x0u));
 }
 
 template <typename SimdT>
-requires detail::SimdBackendLike<SimdT>
-inline SimdT::reg_t detail::lower_reg(const typename SimdT::reg_t v) noexcept {
+requires SimdBackendLike<SimdT>
+inline SimdT::reg_t lower_reg(const typename SimdT::reg_t v) noexcept {
     /* Get the simd wrapper */
     using simd_t = SimdT;
     using reg_t = simd_t::reg_t;
@@ -173,4 +173,4 @@ inline SimdT::reg_t detail::lower_reg(const typename SimdT::reg_t v) noexcept {
     return simd_t::or_si(v, simd_t::and_si(is_upper, simd_t::set1_epi8(0x20)));
 }
 
-} // namespace simd
+} // namespace simd::detail
