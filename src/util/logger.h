@@ -8,68 +8,77 @@
 #define LOG_LEVEL 0
 
 #if LOG_LEVEL == 0
-#  define TRACE_LOG(...) Logger::Log(stdout, Logger::TRACE_LEVEL, __VA_ARGS__)
+#  define TRACE_LOG(...) logger::detail::Log(                                 \
+    stdout, logger::detail::LogLevel::TRACE_LEVEL, __VA_ARGS__                \
+)
 #else
 #  define TRACE_LOG(...)
 #endif
 
 #if LOG_LEVEL <= 1
-#  define DEBUG_LOG(...) Logger::Log(stdout, Logger::DEBUG_LEVEL, __VA_ARGS__)
+#  define DEBUG_LOG(...) logger::detail::Log(                                 \
+    stdout, logger::detail::LogLevel::DEBUG_LEVEL, __VA_ARGS__                \
+)
 #else
 #  define DEBUG_LOG(...)
 #endif
 
 #if LOG_LEVEL <= 2
-#  define INFO_LOG(...) Logger::Log(stdout, Logger::INFO_LEVEL, __VA_ARGS__)
+#  define INFO_LOG(...) logger::detail::Log(                                  \
+    stdout, logger::detail::LogLevel::INFO_LEVEL, __VA_ARGS__                 \
+)
 #else
 #  define INFO_LOG(...)
 #endif
 
 #if LOG_LEVEL <= 3
-#  define WARN_LOG(...) Logger::Log(stderr, Logger::WARN_LEVEL, __VA_ARGS__)
+#  define WARN_LOG(...) logger::detail::Log(                                  \
+    stderr, logger::detail::LogLevel::WARN_LEVEL, __VA_ARGS__                 \
+)
 #else
 #  define WARN_LOG(...)
 #endif
 
 #if LOG_LEVEL <= 4
-#  define ERROR_LOG(...) Logger::Log(stderr, Logger::ERROR_LEVEL, __VA_ARGS__)
+#  define ERROR_LOG(...) logger::detail::Log(                                 \
+    stderr, logger::detail::LogLevel::ERROR_LEVEL, __VA_ARGS__                \
+)
 #else
 #  define ERROR_LOG(...)
 #endif
 
 #if LOG_LEVEL <= 5
-#  define FATAL_LOG(...) Logger::Log(stderr, Logger::FATAL_LEVEL, __VA_ARGS__)
+#  define FATAL_LOG(...) logger::detail::Log(                                 \
+    stderr, logger::detail::LogLevel::FATAL_LEVEL, __VA_ARGS__                \
+)
 #else
 #  define FATAL_LOG(...)
 #endif
 
-class Logger final {
-public:
-    enum LogLevel : uint8_t {
-        TRACE_LEVEL,
-        DEBUG_LEVEL,
-        INFO_LEVEL,
-        WARN_LEVEL,
-        ERROR_LEVEL,
-        FATAL_LEVEL
-    };
-
-    static void Log(
-        FILE* stream, LogLevel log_level,
-        const char* format, ...
-    ) __attribute__((format(printf, 3, 4)));
-
-private:
-    static constexpr const char* const COLOR_CODE_STR[] = {
-        "\033[0m", "\033[35m", "\033[34m", "\033[33m", "\033[31m", "\033[31m"
-    };
-
-    static constexpr const char* const LOG_LEVEL_STR[] = {
-        "Trace: ", "Debug: ", "Info:  ", "Warn:  ", "Error: ", "Fatal: "
-    };
+namespace logger::detail {
+enum class LogLevel : uint8_t {
+    TRACE_LEVEL,
+    DEBUG_LEVEL,
+    INFO_LEVEL,
+    WARN_LEVEL,
+    ERROR_LEVEL,
+    FATAL_LEVEL
 };
 
-inline void Logger::Log(
+void Log(
+    FILE* stream, LogLevel log_level,
+    const char* format, ...
+) __attribute__((format(printf, 3, 4)));
+
+constexpr const char* const COLOR_CODE_STR[] = {
+    "\033[0m", "\033[35m", "\033[34m", "\033[33m", "\033[31m", "\033[31m"
+};
+
+constexpr const char* const LOG_LEVEL_STR[] = {
+    "Trace: ", "Debug: ", "Info:  ", "Warn:  ", "Error: ", "Fatal: "
+};
+
+inline void Log(
     FILE* const stream, const LogLevel log_level,
     const char* const format, ...
 ) {
@@ -96,3 +105,5 @@ inline void Logger::Log(
     /* Print a new line char */
     fputc('\n', stream);
 }
+
+} // namespace logger
