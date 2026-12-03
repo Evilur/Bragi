@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/group.h"
+#include "core/options.h"
 #include "core/registrar.h"
 #include "core/test_case.h"
 
@@ -27,9 +28,21 @@ static void test_fn_##GROUP##_##NAME()
 
 namespace test {
 
-void run(const int32_t argc, char* argv[]) noexcept;
+int32_t run(const int32_t argc, const char* argv[]) noexcept;
 
-inline void run(const int32_t argc, char* argv[]) noexcept {
+inline int32_t run(const int32_t argc, const char* const argv[]) noexcept {
+    /* Parse the arguments */
+    const detail::Options options = detail::parse_args(argc, argv);
+
+    /* Handle the error */
+    if (options.error != nullptr) {
+        fprintf(stderr, "[Error] Invalid argument: %s", options.error);
+        return -1;
+    }
+
+    /* Handle the help argument */
+    if (options.help) return detail::print_help();
+
     /* Loop through the groups */
     for (const detail::Group* group = detail::Group::Head();
          group != nullptr;
@@ -43,6 +56,9 @@ inline void run(const int32_t argc, char* argv[]) noexcept {
             test->func();
         }
     }
+
+    /* Return the success code */
+    return 0;
 }
 
 } // name test
