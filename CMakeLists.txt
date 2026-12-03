@@ -7,11 +7,14 @@ INCLUDE(cmake/cxx_standart.cmake)
 INCLUDE(cmake/debug_release.cmake)
 INCLUDE(cmake/strict_warnings.cmake)
 
-# Search header files in the 'src' directory
-INCLUDE_DIRECTORIES(src)
+# Search header files in the 'src' and 'test' directories
+INCLUDE_DIRECTORIES(src test)
 
 # Add the executable
 ADD_EXECUTABLE(Bragi src/main.cpp)
+
+# Add tests
+ADD_EXECUTABLE(Test test/main.cpp)
 
 # Link libraries
 TARGET_LINK_LIBRARIES(Bragi
