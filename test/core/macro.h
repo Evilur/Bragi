@@ -33,7 +33,10 @@ static void test_fn_##GROUP##_##NAME()
 #define CHECK_LE(X1, X2) CHECK(X1 <= X2)
 #define CHECK_GT(X1, X2) CHECK(X1 > X2)
 #define CHECK_LT(X1, X2) CHECK(X1 < X2)
-#define CHECK_NEAR(X1, X2, EPS) CHECK(abs(X1 - X2) < EPS)
+#define CHECK_NEAR(X1, X2, EPS) {                                             \
+    if (X1 >= X2) CHECK((X1 - X2) < EPS)                                      \
+    else CHECK((X2 - X1) < EPS)                                               \
+}
 
 /* Macros for requiring for result */
 #define REQUIRE(EXPR) {                                                       \
@@ -51,4 +54,7 @@ static void test_fn_##GROUP##_##NAME()
 #define REQUIRE_LE(X1, X2) REQUIRE(X1 <= X2)
 #define REQUIRE_GT(X1, X2) REQUIRE(X1 > X2)
 #define REQUIRE_LT(X1, X2) REQUIRE(X1 < X2)
-#define REQUIRE_NEAR(X1, X2, EPS) REQUIRE(abs(X1 - X2) < EPS)
+#define REQUIRE_NEAR(X1, X2, EPS) {                                           \
+    if (X1 >= X2) REQUIRE((X1 - X2) < EPS)                                    \
+    else REQUIRE((X2 - X1) < EPS)                                             \
+}

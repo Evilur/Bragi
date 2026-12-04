@@ -1,5 +1,4 @@
 #include "core/test.h"
-#include "type/string.h"
 
 #include <cstdint>
 
