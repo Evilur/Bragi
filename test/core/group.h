@@ -9,6 +9,8 @@ namespace test::detail {
 
 class Group final {
 public:
+    const char* const name;
+
     void PushTest(TestCase& test) noexcept;
 
     const Group* Next() const noexcept;
@@ -18,7 +20,6 @@ public:
 private:
     explicit Group(const char* name) noexcept;
 
-    const char* const _name;
     Group* _next = nullptr;
     TestCase* _tests = nullptr;
 
@@ -44,10 +45,10 @@ noexcept { return _next; }
 inline const TestCase* Group::Tests() const
 noexcept { return _tests; }
 
-inline Group::Group(const char* const name) noexcept : _name(name) {
+inline Group::Group(const char* const name) noexcept : name(name) {
     /* Push the group to the list in the alphabetical order */
     Group** group_ptr = &Head();
-    while (*group_ptr && std::strcmp((*group_ptr)->_name, name) < 0)
+    while (*group_ptr && std::strcmp((*group_ptr)->name, name) < 0)
         group_ptr = &(*group_ptr)->_next;
     _next = *group_ptr;
     *group_ptr = this;
@@ -61,7 +62,7 @@ inline Group*& Group::Head() noexcept {
 template <typename Tag>
 inline Group& Group::Get(const char* const name) noexcept {
     static Group group(name);
-    assert(std::strcmp(name, group._name) == 0);
+    assert(std::strcmp(name, group.name) == 0);
     return group;
 }
 
