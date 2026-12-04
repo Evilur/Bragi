@@ -1,17 +1,26 @@
 #pragma once
 
-#include "core/global.h"
-
+#include "core/group.h"
+#include <cstdint>
 #include <cstdio>
 #include <source_location>
 
 namespace test::detail {
 
+inline uint64_t total_checks_failed = 0;
+
+inline bool current_test_failed = false;
+inline bool current_group_failed = false;
+
+inline const char* color_red   = "";
+inline const char* color_green = "";
+inline const char* color_reset = "";
+
 void set_color(bool color) noexcept;
 
-void report_group(const char* name, bool passed) noexcept;
+void report_group(const Group* group) noexcept;
 
-void report_test(const char* name, bool passed) noexcept;
+void report_test(const TestCase* test) noexcept;
 
 void report_summary() noexcept;
 
@@ -28,23 +37,25 @@ inline void set_color(bool color) noexcept {
     }
 }
 
-inline void report_group(const char* const name, const bool passed) noexcept {
+inline void report_group(const Group* const group) noexcept {
     printf(
         "%s[%s] %s\n%s----------------\n",
-        passed ? color_green : color_red,
-        passed ? "PASS" : "FAIL",
-        name,
+        current_group_failed ? color_red : color_green,
+        current_group_failed ? "FAIL" : "PASS",
+        group->name,
         color_reset
     );
+    current_group_failed = false;
 }
 
-inline void report_test(const char* const name, const bool passed) noexcept {
+inline void report_test(const TestCase* const test) noexcept {
     printf(
         "%s  %s %s\n",
-        passed ? color_green : color_red,
-        passed ? "✓" : "✗",
-        name
+        current_test_failed ? color_red : color_green,
+        current_test_failed ? "✗" : "✓" ,
+        test->name
     );
+    current_test_failed = false;
 }
 
 inline void report_summary() noexcept {
@@ -52,17 +63,13 @@ inline void report_summary() noexcept {
     printf("%sSummary:\n", color_reset);
 
     /* Print total results */
-    printf("%sPassed: %s%lu\n",
+    bool total_successful = total_checks_failed == 0;
+    printf("%sTotal checks failed: %s%lu\n",
            color_reset,
-           color_green,
-           total_passed);
-    printf("%sFailed: %s%lu\n",
-           color_reset,
-           color_red,
-           total_failed);
+           total_successful ? color_green : color_red,
+           total_checks_failed);
 
     /* Print the total summary */
-    bool total_successful = total_failed == 0;
     printf("%sTest run is %s",
            total_successful ? color_green : color_red,
            total_successful ? "successful" : "failed");
@@ -72,6 +79,14 @@ inline void report_failed_expression(
     const char* const expression,
     const std::source_location& location
 ) noexcept {
+    /* Set the current states */
+    current_test_failed = true;
+    current_group_failed = true;
+
+    /* Update the counter */
+    ++total_checks_failed;
+
+    /* Print the message */
     printf("%s  [Failed]:\n", color_red);
     printf("%s  - Expression: %s%s\n",
            color_red,

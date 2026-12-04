@@ -22,8 +22,7 @@ static void test_fn_##GROUP##_##NAME()
 
 /* Macros for checking for result */
 #define CHECK(EXPR) {                                                         \
-    ::test::detail::check(                                                    \
-        EXPR,                                                                 \
+    if (!(EXPR)) ::test::detail::report_failed_expression(                    \
         #EXPR,                                                                \
         std::source_location::current()                                       \
     );                                                                        \
@@ -38,11 +37,13 @@ static void test_fn_##GROUP##_##NAME()
 
 /* Macros for requiring for result */
 #define REQUIRE(EXPR) {                                                       \
-    if(!::test::detail::check(                                                \
-        EXPR,                                                                 \
-        #EXPR,                                                                \
-        std::source_location::current()                                       \
-    )) return;                                                                \
+    if (!(EXPR)) {                                                            \
+        ::test::detail::report_failed_expression(                             \
+            #EXPR,                                                            \
+            std::source_location::current()                                   \
+        );                                                                    \
+        return;                                                               \
+    }                                                                         \
 }
 #define REQUIRE_EQ(X1, X2) REQUIRE(X1 == X2)
 #define REQUIRE_NE(X1, X2) REQUIRE(X1 != X2)

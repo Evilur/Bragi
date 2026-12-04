@@ -1,6 +1,5 @@
 #pragma once
 
-#include "core/check.h"
 #include "core/group.h"
 #include "core/macro.h"
 #include "core/options.h"
@@ -51,29 +50,19 @@ inline int32_t run(const int32_t argc, const char* const argv[]) noexcept {
     for (const detail::Group* group = detail::Group::Head();
          group != nullptr;
          group = group->Next()) {
-        /* Save the total failed num */
-        uint64_t total_failed_in_group = detail::total_failed;
-
         /* Loop through the tests in this group */
         for (const detail::TestCase* test = group->Tests();
              test != nullptr;
              test = test->next) {
-            /* Save the total failed num */
-            uint64_t total_failed_in_test = detail::total_failed;
-
             /* Run the test */
             test->func();
 
             /* Print the test case name */
-            detail::report_test(
-                test->name, total_failed_in_test == detail::total_failed
-            );
+            detail::report_test(test);
         }
 
         /* Print the group name */
-        detail::report_group(
-            group->name, total_failed_in_group == detail::total_failed
-        );
+        detail::report_group(group);
     }
 
     /* Print the summary */
