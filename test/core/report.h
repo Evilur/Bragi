@@ -96,7 +96,7 @@ inline void report_failed_expression(
            color_red,
            color_reset,
            location.file_name(),
-           (uint32_t)location.line());
+           location.line());
 }
 
 } // namespace test::detail

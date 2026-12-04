@@ -45,10 +45,10 @@ noexcept { return _next; }
 inline const TestCase* Group::Tests() const
 noexcept { return _tests; }
 
-inline Group::Group(const char* const name) noexcept : name(name) {
+inline Group::Group(const char* const group_name) noexcept : name(group_name) {
     /* Push the group to the list in the alphabetical order */
     Group** group_ptr = &Head();
-    while (*group_ptr && std::strcmp((*group_ptr)->name, name) < 0)
+    while (*group_ptr && std::strcmp((*group_ptr)->name, group_name) < 0)
         group_ptr = &(*group_ptr)->_next;
     _next = *group_ptr;
     *group_ptr = this;
