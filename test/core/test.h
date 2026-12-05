@@ -19,7 +19,7 @@
 
 namespace test {
 
-int32_t run(const int32_t argc, const char* argv[]) noexcept;
+int32_t run(int32_t argc, const char* argv[]) noexcept;
 
 inline int32_t run(const int32_t argc, const char* const argv[]) noexcept {
     /* Parse the arguments */
@@ -27,7 +27,7 @@ inline int32_t run(const int32_t argc, const char* const argv[]) noexcept {
 
     /* Handle the error */
     if (options.error != nullptr) {
-        fprintf(stderr, "[Error] Invalid argument: %s", options.error);
+        (void)(fprintf(stderr, "[Error] Invalid argument: %s", options.error));
         return -1;
     }
 
@@ -39,8 +39,8 @@ inline int32_t run(const int32_t argc, const char* const argv[]) noexcept {
 
     /* Handle the color argument */
     detail::set_color(
-        options.color == detail::Options::AUTO   ? ISATTY(FILENO(stdout)) :
-        options.color == detail::Options::ALWAYS ? true : false
+        options.color == detail::Options::AUTO ? (bool)ISATTY(FILENO(stdout)) :
+        options.color == detail::Options::ALWAYS
     );
 
     /* Print the hello message */
@@ -69,10 +69,10 @@ inline int32_t run(const int32_t argc, const char* const argv[]) noexcept {
     detail::report_summary();
 
     /* Reset the color */
-    fputs(detail::color_reset, stdout);
+    printf("%s", detail::color_reset);
 
     /* Return the success code */
     return 0;
 }
 
-} // name test
+}  // namespace test

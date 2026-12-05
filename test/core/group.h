@@ -13,9 +13,9 @@ public:
 
     void PushTest(TestCase& test) noexcept;
 
-    const Group* Next() const noexcept;
+    [[nodiscard]] const Group* Next() const noexcept;
 
-    const TestCase* Tests() const noexcept;
+    [[nodiscard]] const TestCase* Tests() const noexcept;
 
 private:
     explicit Group(const char* name) noexcept;
@@ -33,7 +33,7 @@ public:
 inline void Group::PushTest(TestCase& test) noexcept {
     /* Push the test to the list in the line num order */
     TestCase** test_ptr = &_tests;
-    while (*test_ptr && (*test_ptr)->line < test.line)
+    while (*test_ptr != nullptr && (*test_ptr)->line < test.line)
         test_ptr = &(*test_ptr)->next;
     test.next = *test_ptr;
     *test_ptr = &test;
@@ -45,10 +45,11 @@ noexcept { return _next; }
 inline const TestCase* Group::Tests() const
 noexcept { return _tests; }
 
-inline Group::Group(const char* const group_name) noexcept : name(group_name) {
+inline Group::Group(const char* const name_) noexcept : name(name_) {
     /* Push the group to the list in the alphabetical order */
     Group** group_ptr = &Head();
-    while (*group_ptr && std::strcmp((*group_ptr)->name, group_name) < 0)
+    while (*group_ptr != nullptr &&
+           std::strcmp((*group_ptr)->name, name_) < 0)
         group_ptr = &(*group_ptr)->_next;
     _next = *group_ptr;
     *group_ptr = this;
@@ -62,7 +63,7 @@ inline Group*& Group::Head() noexcept {
 template <typename Tag>
 inline Group& Group::Get(const char* const name) noexcept {
     static Group group(name);
-    assert(std::strcmp(name, group.name) == 0);
+    assert(strcmp(name, group.name) == 0);
     return group;
 }
 

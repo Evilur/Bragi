@@ -15,7 +15,6 @@ ADD_COMPILE_OPTIONS(
     -Wnoexcept
     -Wnonnull
     -Wnon-virtual-dtor
-    -Wno-unknown-warning-option
     -Wnull-dereference
     -Wpedantic
     -Wpointer-arith

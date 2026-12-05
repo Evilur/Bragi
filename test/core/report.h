@@ -89,7 +89,7 @@ inline void report_failed_expression(
     ++total_checks_failed;
 
     /* Print the message */
-    printf("%s  [%s failed]:\n",
+    printf("%s  [%s Failed]:\n",
            color_red,
            macro_name);
     printf("%s  - Expression: %s%s\n",

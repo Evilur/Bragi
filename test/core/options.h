@@ -8,14 +8,19 @@
 namespace test::detail {
 
 struct Options {
+    PREVENT_COPY_ALLOW_MOVE(Options);
+
+    Options() noexcept = default;
+    ~Options() noexcept = default;
+
     bool help           = false;
     bool list           = false;
     enum : uint8_t { AUTO, ALWAYS, NEVER } color = AUTO;
     const char* filter  = nullptr;
     const char* error   = nullptr;
-};
+} __attribute__((aligned(32)));
 
-Options parse_args(const int32_t argc, const char* argv[]);
+Options parse_args(int32_t argc, const char* argv[]);
 
 int32_t print_help() noexcept;
 
@@ -97,7 +102,7 @@ inline int32_t print_list() noexcept {
          group != nullptr;
          group = group->Next(), is_empty = false) {
         /* Print the header */
-        if (is_empty) fputs("Available test groups:", stdout);
+        if (is_empty) printf("Available test groups:");
 
         /* Print the group name */
         printf("\n - %s", group->name);
@@ -105,7 +110,7 @@ inline int32_t print_list() noexcept {
 
     /* For empty tests */
     if (is_empty) {
-        fputs("There are no test groups", stdout);
+        printf("There are no test groups");
         return -1;
     }
 

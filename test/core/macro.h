@@ -6,15 +6,13 @@ struct test_group_tag_##GROUP;                                                \
                                                                               \
 static void test_fn_##GROUP##_##NAME();                                       \
                                                                               \
-static ::test::detail::TestCase test_case_##GROUP##_##NAME {                  \
-    .name = #NAME,                                                            \
-    .file = __FILE__,                                                         \
-    .line = __LINE__,                                                         \
-    .func = &test_fn_##GROUP##_##NAME                                         \
-};                                                                            \
+/* NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables) */      \
+static ::test::detail::TestCase test_case_##GROUP##_##NAME (                  \
+    #NAME, __FILE__, __LINE__, &test_fn_##GROUP##_##NAME                      \
+);                                                                            \
                                                                               \
-static ::test::detail::Registrar test_reg_##GROUP##_##NAME {                  \
-    ::test::detail::Group::Get< test_group_tag_##GROUP>(#GROUP),              \
+static const ::test::detail::Registrar test_reg_##GROUP##_##NAME {            \
+    ::test::detail::Group::Get<test_group_tag_##GROUP>(#GROUP),               \
     test_case_##GROUP##_##NAME                                                \
 };                                                                            \
                                                                               \
@@ -109,3 +107,37 @@ static void test_fn_##GROUP##_##NAME()
     THROWS_AS_IMPL(EXPR, TYPE, "REQUIRE_THROWS_AS", HARD_REPORT)
 #define REQUIRE_NOTHROW(EXPR) \
     NOTHROW_IMPL(EXPR, "REQUIRE_NOTHROW", HARD_REPORT)
+
+/* Consteval require */
+#define TOSTRING_IMPL(X) #X
+#define TOSTRING(X) TOSTRING_IMPL(X)
+#define CONSTEVAL_COMPARE_IMPL(EXPR, MACRO_NAME) {                            \
+    static_assert(                                                            \
+        (EXPR),                                                               \
+        "[" MACRO_NAME " Failed]:\n"                                          \
+        " - Expression: " #EXPR "\n"                                          \
+        " - Location: " __FILE__ ":" TOSTRING(__LINE__)                       \
+    );                                                                        \
+}
+#define CONSTEVAL_NEAR_IMPL(X1, X2, EPS, MACRO_NAME) {                        \
+    if constexpr (X1 >= X2)                                                   \
+        CONSTEVAL_COMPARE_IMPL((X1 - X2) < EPS, MACRO_NAME)                   \
+    else                                                                      \
+        CONSTEVAL_COMPARE_IMPL((X2 - X1) < EPS, MACRO_NAME)                   \
+}
+#define CONSTEVAL_REQUIRE(EXPR) \
+    CONSTEVAL_COMPARE_IMPL(EXPR, "CONSTEVAL_REQUIRE")
+#define CONSTEVAL_REQUIRE_EQ(X1, X2) \
+    CONSTEVAL_COMPARE_IMPL(X1 == X2, "CONSTEVAL_REQUIRE_EQ")
+#define CONSTEVAL_REQUIRE_NE(X1, X2) \
+    CONSTEVAL_COMPARE_IMPL(X1 != X2, "CONSTEVAL_REQUIRE_NE")
+#define CONSTEVAL_REQUIRE_GE(X1, X2) \
+    CONSTEVAL_COMPARE_IMPL(X1 >= X2, "CONSTEVAL_REQUIRE_GE")
+#define CONSTEVAL_REQUIRE_LE(X1, X2) \
+    CONSTEVAL_COMPARE_IMPL(X1 <= X2, "CONSTEVAL_REQUIRE_LE")
+#define CONSTEVAL_REQUIRE_GT(X1, X2) \
+    CONSTEVAL_COMPARE_IMPL(X1 > X2, "CONSTEVAL_REQUIRE_GT")
+#define CONSTEVAL_REQUIRE_LT(X1, X2) \
+    CONSTEVAL_COMPARE_IMPL(X1 < X2, "CONSTEVAL_REQUIRE_LT")
+#define CONSTEVAL_REQUIRE_NEAR(X1, X2, EPS) \
+    CONSTEVAL_NEAR_IMPL(X1, X2, EPS, "CONSTEVAL_REQUIRE_NEAR")
