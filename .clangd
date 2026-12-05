@@ -5,17 +5,20 @@ CompileFlags:
     - -f*
   Compiler: g++
 Index:
-  Background: true
+  Background: Build
 Diagnostics:
   ClangTidy:
     Add:
       - '*'
     Remove:
+      - altera-unroll-loops
       - cppcoreguidelines-avoid-c-arrays
       - cppcoreguidelines-avoid-const-or-ref-data-members
       - cppcoreguidelines-avoid-do-while
       - cppcoreguidelines-avoid-goto
       - cppcoreguidelines-avoid-magic-numbers
+      - cppcoreguidelines-init-variables
+      - cppcoreguidelines-init-variables
       - cppcoreguidelines-pro-bounds-array-to-pointer-decay
       - cppcoreguidelines-pro-bounds-pointer-arithmetic
       - cppcoreguidelines-pro-type-vararg
@@ -39,16 +42,20 @@ Diagnostics:
       - llvmlibc-inline-function-decl
       - llvmlibc-restrict-system-libc-headers
       - misc-non-private-member-variables-in-classes
+      - misc-static-assert
       - misc-use-anonymous-namespace
       - modernize-avoid-c-arrays
+      - modernize-return-braced-init-list
       - modernize-use-auto
       - modernize-use-std-print
       - modernize-use-trailing-return-type
       - readability-avoid-nested-conditional-operator
       - readability-braces-around-statements
+      - readability-function-cognitive-complexity
       - readability-identifier-length
+      - readability-magic-numbers
+      - readability-suspicious-call-argument
       - readability-uppercase-literal-suffix
-    MissingIncludes: Strict
 Completion:
   AllScopes: Yes
   ArgumentLists: Delimiters
