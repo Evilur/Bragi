@@ -1,36 +1,5 @@
 CompileFlags:
   CompilationDatabase: build
-  Add:
-    - -Wall
-    - -Wpedantic
-    - -Wconversion
-    - -Wsign-conversion
-    - -Wshadow
-    - -Wnon-virtual-dtor
-    - -Wcast-align
-    - -Wunused
-    - -Wunused-parameter
-    - -Wunused-variable
-    - -Wunused-function
-    - -Wswitch
-    - -Wswitch-enum
-    - -Wunreachable-code
-    - -Wfloat-equal
-    - -Wdouble-promotion
-    - -Wlogical-op
-    - -Wno-unknown-warning-option
-    - -Wnull-dereference
-    - -Wduplicated-branches
-    - -Wduplicated-cond
-    - -Wdeprecated
-    - -Wstrict-overflow
-    - -Wunsafe-loop-optimizations
-    - -Wstack-protector
-    - -Wcast-qual
-    - -Wnonnull
-    - -Wpointer-arith
-    - -Wbad-function-cast
-    - -Wnoexcept
   Remove:
     - -m*
     - -f*
