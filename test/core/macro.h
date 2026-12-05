@@ -49,22 +49,31 @@ static void test_fn_##GROUP##_##NAME()
 }
 #define THROWS_IMPL(EXPR, MACRO_NAME, REPORT_MACRO) {                         \
     bool throws = false;                                                      \
+    _Pragma("GCC diagnostic push")                                            \
+    _Pragma("GCC diagnostic ignored \"-Wuseless-cast\"")                      \
     try { (void)(EXPR); }                                                     \
     catch (...) { throws = true; }                                            \
     if (!throws) REPORT_MACRO(MACRO_NAME, EXPR)                               \
+    _Pragma("GCC diagnostic pop")                                             \
 }
 #define THROWS_AS_IMPL(EXPR, TYPE, MACRO_NAME, REPORT_MACRO) {                \
     bool throws = false;                                                      \
+    _Pragma("GCC diagnostic push")                                            \
+    _Pragma("GCC diagnostic ignored \"-Wuseless-cast\"")                      \
     try { (void)(EXPR); }                                                     \
     catch (const TYPE& e) { throws = true; }                                  \
     catch (...) { }                                                           \
     if (!throws) REPORT_MACRO(MACRO_NAME, EXPR)                               \
+    _Pragma("GCC diagnostic pop")                                             \
 }
 #define NOTHROW_IMPL(EXPR, MACRO_NAME, REPORT_MACRO) {                        \
     bool throws = false;                                                      \
+    _Pragma("GCC diagnostic push")                                            \
+    _Pragma("GCC diagnostic ignored \"-Wuseless-cast\"")                      \
     try { (void)(EXPR); }                                                     \
     catch (...) { throws = true; }                                            \
     if (throws) REPORT_MACRO(MACRO_NAME, EXPR)                                \
+    _Pragma("GCC diagnostic pop")                                             \
 }
 
 /* Macros for checking for result */
