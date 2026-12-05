@@ -14,7 +14,8 @@ INCLUDE_DIRECTORIES(src test)
 ADD_EXECUTABLE(Bragi src/main.cpp)
 
 # Add tests
-ADD_EXECUTABLE(Test test/main.cpp)
+FILE(GLOB UNIT_TESTS "${CMAKE_CURRENT_SOURCE_DIR}/test/unit/*.cpp")
+ADD_EXECUTABLE(Test test/main.cpp ${UNIT_TESTS})
 
 # Link libraries
 TARGET_LINK_LIBRARIES(Bragi

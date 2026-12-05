@@ -25,6 +25,7 @@ void report_test(const TestCase* test) noexcept;
 void report_summary() noexcept;
 
 void report_failed_expression(
+    const char* macro_name,
     const char* expression,
     const std::source_location& location
 ) noexcept;
@@ -76,6 +77,7 @@ inline void report_summary() noexcept {
 }
 
 inline void report_failed_expression(
+    const char* const macro_name,
     const char* const expression,
     const std::source_location& location
 ) noexcept {
@@ -87,7 +89,9 @@ inline void report_failed_expression(
     ++total_checks_failed;
 
     /* Print the message */
-    printf("%s  [Failed]:\n", color_red);
+    printf("%s  [%s failed]:\n",
+           color_red,
+           macro_name);
     printf("%s  - Expression: %s%s\n",
            color_red,
            color_reset,
