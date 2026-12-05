@@ -1,17 +1,36 @@
 ADD_COMPILE_OPTIONS(
     -Wall
-    -Wextra
-    -Wpedantic
+    -Wcast-align
+    -Wcast-qual
     -Wconversion
-    -Wsign-conversion
-    -Wshadow
-    -Wformat=2
-    -Wundef
-    -Wnull-dereference
+    -Wdeprecated
     -Wdouble-promotion
-    -Wimplicit-fallthrough
-    -Wduplicated-cond
     -Wduplicated-branches
+    -Wduplicated-cond
+    -Wextra
+    -Wfloat-equal
+    -Wformat=2
+    -Wimplicit-fallthrough
     -Wlogical-op
+    -Wnoexcept
+    -Wnonnull
+    -Wnon-virtual-dtor
+    -Wno-unknown-warning-option
+    -Wnull-dereference
+    -Wpedantic
+    -Wpointer-arith
+    -Wshadow
+    -Wsign-conversion
+    -Wstack-protector
+    -Wstrict-overflow
+    -Wswitch
+    -Wswitch-enum
+    -Wundef
+    -Wunreachable-code
+    -Wunsafe-loop-optimizations
+    -Wunused
+    -Wunused-function
+    -Wunused-parameter
+    -Wunused-variable
     -Wuseless-cast
 )
