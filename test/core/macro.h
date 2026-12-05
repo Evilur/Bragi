@@ -35,9 +35,6 @@ static void test_fn_##GROUP##_##NAME()
     return;                                                                   \
 }
 
-/* Macro to create a consteval value runtime */
-#define RUNTIME_IMPL(EXPR) ::test::detail::runtime(EXPR)
-
 /* Public macros implementations */
 #define COMPARE_IMPL(EXPR, MACRO_NAME, REPORT_MACRO) {                        \
     if (!(EXPR)) REPORT_MACRO(MACRO_NAME, EXPR)                               \
