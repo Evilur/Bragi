@@ -2,10 +2,10 @@ CMAKE_MINIMUM_REQUIRED(VERSION 3.25)
 PROJECT(Bragi)
 
 # Include settings
-INCLUDE(cmake/compile_options.cmake)
-INCLUDE(cmake/cxx_standart.cmake)
-INCLUDE(cmake/debug_release.cmake)
-INCLUDE(cmake/strict_warnings.cmake)
+FILE(GLOB CMAKE_MODULES "${CMAKE_CURRENT_SOURCE_DIR}/cmake/*.cmake")
+FOREACH(MODULE_FILE IN LISTS CMAKE_MODULES)
+    INCLUDE(${MODULE_FILE})
+ENDFOREACH()
 
 # Search header files in the 'src' and 'test' directories
 INCLUDE_DIRECTORIES(src test)

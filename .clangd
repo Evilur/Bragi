@@ -1,7 +1,6 @@
 CompileFlags:
   CompilationDatabase: build
   Remove:
-    - -m*
     - -f*
   Compiler: g++
 Index:
@@ -21,6 +20,7 @@ Diagnostics:
       - cppcoreguidelines-init-variables
       - cppcoreguidelines-pro-bounds-array-to-pointer-decay
       - cppcoreguidelines-pro-bounds-pointer-arithmetic
+      - cppcoreguidelines-pro-type-cstyle-cast
       - cppcoreguidelines-pro-type-vararg
       - fuchsia-default-arguments-calls
       - fuchsia-default-arguments-declarations

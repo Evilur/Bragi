@@ -258,9 +258,9 @@ inline bool find_chr_in_block(
         /* Save the mask here */
         Bitmask<mask_t> mask;
         if constexpr (FindType != OperationType::MEM)
-            mask = str_chr_mask<simd_t>(simd_t::loadu_string(ptr), vc);
+            mask = str_chr_mask<simd_t>(simd_t::load_string(ptr), vc);
         else
-            mask = mem_chr_mask<simd_t>(simd_t::loadu(ptr), vc);
+            mask = mem_chr_mask<simd_t>(simd_t::load(ptr), vc);
 
         /* There is neither the needle or the null-terminator */
         if (mask.None()) return false;
