@@ -35,15 +35,18 @@ static void test_fn_##GROUP##_##NAME()
     return;                                                                   \
 }
 
+/* Macro to create a consteval value runtime */
+#define RUNTIME_IMPL(EXPR) ::test::detail::runtime(EXPR)
+
 /* Public macros implementations */
 #define COMPARE_IMPL(EXPR, MACRO_NAME, REPORT_MACRO) {                        \
     if (!(EXPR)) REPORT_MACRO(MACRO_NAME, EXPR)                               \
 }
 #define NEAR_IMPL(X1, X2, EPS, MACRO_NAME, REPORT_MACRO) {                    \
     if (X1 >= X2)                                                             \
-        COMPARE_IMPL((X1 - X2) < EPS, MACRO_NAME, REPORT_MACRO)               \
+        COMPARE_IMPL((X1) - (X2) < (EPS), MACRO_NAME, REPORT_MACRO)           \
     else                                                                      \
-        COMPARE_IMPL((X2 - X1) < EPS, MACRO_NAME, REPORT_MACRO)               \
+        COMPARE_IMPL((X2) - (X1) < (EPS), MACRO_NAME, REPORT_MACRO)           \
 }
 #define THROWS_IMPL(EXPR, MACRO_NAME, REPORT_MACRO) {                         \
     bool throws = false;                                                      \
@@ -76,12 +79,12 @@ static void test_fn_##GROUP##_##NAME()
 
 /* Macros for checking for result */
 #define CHECK(EXPR) COMPARE_IMPL(EXPR, "CHECK", SOFT_REPORT)
-#define CHECK_EQ(X1, X2) COMPARE_IMPL(X1 == X2, "CHECK_EQ", SOFT_REPORT)
-#define CHECK_NE(X1, X2) COMPARE_IMPL(X1 != X2, "CHECK_NE", SOFT_REPORT)
-#define CHECK_GE(X1, X2) COMPARE_IMPL(X1 >= X2, "CHECK_GE", SOFT_REPORT)
-#define CHECK_LE(X1, X2) COMPARE_IMPL(X1 <= X2, "CHECK_LE", SOFT_REPORT)
-#define CHECK_GT(X1, X2) COMPARE_IMPL(X1 > X2, "CHECK_GT", SOFT_REPORT)
-#define CHECK_LT(X1, X2) COMPARE_IMPL(X1 < X2, "CHECK_LT", SOFT_REPORT)
+#define CHECK_EQ(X1, X2) COMPARE_IMPL((X1) == (X2), "CHECK_EQ", SOFT_REPORT)
+#define CHECK_NE(X1, X2) COMPARE_IMPL((X1) != (X2), "CHECK_NE", SOFT_REPORT)
+#define CHECK_GE(X1, X2) COMPARE_IMPL((X1) >= (X2), "CHECK_GE", SOFT_REPORT)
+#define CHECK_LE(X1, X2) COMPARE_IMPL((X1) <= (X2), "CHECK_LE", SOFT_REPORT)
+#define CHECK_GT(X1, X2) COMPARE_IMPL((X1) > (X2), "CHECK_GT", SOFT_REPORT)
+#define CHECK_LT(X1, X2) COMPARE_IMPL((X1) < (X2), "CHECK_LT", SOFT_REPORT)
 #define CHECK_NEAR(X1, X2, EPS) \
     NEAR_IMPL(X1, X2, EPS, "CHECK_NEAR", SOFT_REPORT)
 #define CHECK_THROWS(EXPR) \
@@ -93,12 +96,12 @@ static void test_fn_##GROUP##_##NAME()
 
 /* Macros for requiring for result */
 #define REQUIRE(EXPR) COMPARE_IMPL(EXPR, "REQUIRE", HARD_REPORT)
-#define REQUIRE_EQ(X1, X2) COMPARE_IMPL(X1 == X2, "REQUIRE_EQ", HARD_REPORT)
-#define REQUIRE_NE(X1, X2) COMPARE_IMPL(X1 != X2, "REQUIRE_NE", HARD_REPORT)
-#define REQUIRE_GE(X1, X2) COMPARE_IMPL(X1 >= X2, "REQUIRE_GE", HARD_REPORT)
-#define REQUIRE_LE(X1, X2) COMPARE_IMPL(X1 <= X2, "REQUIRE_LE", HARD_REPORT)
-#define REQUIRE_GT(X1, X2) COMPARE_IMPL(X1 > X2, "REQUIRE_GT", HARD_REPORT)
-#define REQUIRE_LT(X1, X2) COMPARE_IMPL(X1 < X2, "REQUIRE_LT", HARD_REPORT)
+#define REQUIRE_EQ(X1, X2) COMPARE_IMPL((X1) == (X2), "REQUIRE_EQ", HARD_REPORT)
+#define REQUIRE_NE(X1, X2) COMPARE_IMPL((X1) != (X2), "REQUIRE_NE", HARD_REPORT)
+#define REQUIRE_GE(X1, X2) COMPARE_IMPL((X1) >= (X2), "REQUIRE_GE", HARD_REPORT)
+#define REQUIRE_LE(X1, X2) COMPARE_IMPL((X1) <= (X2), "REQUIRE_LE", HARD_REPORT)
+#define REQUIRE_GT(X1, X2) COMPARE_IMPL((X1) > (X2), "REQUIRE_GT", HARD_REPORT)
+#define REQUIRE_LT(X1, X2) COMPARE_IMPL((X1) < (X2), "REQUIRE_LT", HARD_REPORT)
 #define REQUIRE_NEAR(X1, X2, EPS) \
     NEAR_IMPL(X1, X2, EPS, "REQUIRE_NEAR", HARD_REPORT)
 #define REQUIRE_THROWS(EXPR) \
@@ -121,23 +124,23 @@ static void test_fn_##GROUP##_##NAME()
 }
 #define CONSTEVAL_NEAR_IMPL(X1, X2, EPS, MACRO_NAME) {                        \
     if constexpr (X1 >= X2)                                                   \
-        CONSTEVAL_COMPARE_IMPL((X1 - X2) < EPS, MACRO_NAME)                   \
+        CONSTEVAL_COMPARE_IMPL((X1) - (X2) < (EPS), MACRO_NAME)               \
     else                                                                      \
-        CONSTEVAL_COMPARE_IMPL((X2 - X1) < EPS, MACRO_NAME)                   \
+        CONSTEVAL_COMPARE_IMPL((X2) - (X1) < (EPS), MACRO_NAME)               \
 }
 #define CONSTEVAL_REQUIRE(EXPR) \
     CONSTEVAL_COMPARE_IMPL(EXPR, "CONSTEVAL_REQUIRE")
 #define CONSTEVAL_REQUIRE_EQ(X1, X2) \
-    CONSTEVAL_COMPARE_IMPL(X1 == X2, "CONSTEVAL_REQUIRE_EQ")
+    CONSTEVAL_COMPARE_IMPL((X1) == (X2), "CONSTEVAL_REQUIRE_EQ")
 #define CONSTEVAL_REQUIRE_NE(X1, X2) \
-    CONSTEVAL_COMPARE_IMPL(X1 != X2, "CONSTEVAL_REQUIRE_NE")
+    CONSTEVAL_COMPARE_IMPL((X1) != (X2), "CONSTEVAL_REQUIRE_NE")
 #define CONSTEVAL_REQUIRE_GE(X1, X2) \
-    CONSTEVAL_COMPARE_IMPL(X1 >= X2, "CONSTEVAL_REQUIRE_GE")
+    CONSTEVAL_COMPARE_IMPL((X1) >= (X2), "CONSTEVAL_REQUIRE_GE")
 #define CONSTEVAL_REQUIRE_LE(X1, X2) \
-    CONSTEVAL_COMPARE_IMPL(X1 <= X2, "CONSTEVAL_REQUIRE_LE")
+    CONSTEVAL_COMPARE_IMPL((X1) <= (X2), "CONSTEVAL_REQUIRE_LE")
 #define CONSTEVAL_REQUIRE_GT(X1, X2) \
-    CONSTEVAL_COMPARE_IMPL(X1 > X2, "CONSTEVAL_REQUIRE_GT")
+    CONSTEVAL_COMPARE_IMPL((X1) > (X2), "CONSTEVAL_REQUIRE_GT")
 #define CONSTEVAL_REQUIRE_LT(X1, X2) \
-    CONSTEVAL_COMPARE_IMPL(X1 < X2, "CONSTEVAL_REQUIRE_LT")
+    CONSTEVAL_COMPARE_IMPL((X1) < (X2), "CONSTEVAL_REQUIRE_LT")
 #define CONSTEVAL_REQUIRE_NEAR(X1, X2, EPS) \
     CONSTEVAL_NEAR_IMPL(X1, X2, EPS, "CONSTEVAL_REQUIRE_NEAR")

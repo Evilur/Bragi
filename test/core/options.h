@@ -20,7 +20,7 @@ struct Options {
     const char* error   = nullptr;
 } __attribute__((aligned(32)));
 
-Options parse_args(int32_t argc, const char* argv[]);
+Options parse_args(int32_t argc, const char* const argv[]);
 
 int32_t print_help() noexcept;
 
@@ -38,9 +38,9 @@ inline Options parse_args(
         const char* arg = argv[i];
 
         /* Lambda to compare the argument with flags */
-        auto arg_equal = [arg](const char* const flag)
+        auto arg_equal = [&arg](const char* const flag)
             constexpr noexcept -> bool { return strcmp(arg, flag) == 0; };
-        auto arg_starts_with = [arg](const char* const flag)
+        auto arg_starts_with = [&arg](const char* const flag)
             constexpr noexcept -> bool {
                 return strncmp(arg, flag, strlen(flag)) == 0;
             };
@@ -50,7 +50,7 @@ inline Options parse_args(
             options.help = true;
         else if (arg_equal("-l") || arg_equal("--list"))
             options.list = true;
-        else if (arg_starts_with("--color")) {
+        else if (arg_starts_with("--color=")) {
             /* Get the pointer to value */
             const char* const value = strchr(arg, '=');
             if (value == nullptr) { options.error = arg; break; }
@@ -61,7 +61,7 @@ inline Options parse_args(
             else if (arg_equal("never")) options.color = Options::NEVER;
             else if (arg_equal("auto")) options.color = Options::AUTO;
             else { options.error = arg; break; }
-        } else if (arg_starts_with("--filter")) {
+        } else if (arg_starts_with("--filter=")) {
             /* Get the pointer to value */
             const char* const value = strchr(arg, '=');
             if (value == nullptr) { options.error = arg; break; }

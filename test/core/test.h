@@ -19,7 +19,7 @@
 
 namespace test {
 
-int32_t run(int32_t argc, const char* argv[]) noexcept;
+int32_t run(int32_t argc, const char* const argv[]) noexcept;
 
 inline int32_t run(const int32_t argc, const char* const argv[]) noexcept {
     /* Parse the arguments */
@@ -69,10 +69,10 @@ inline int32_t run(const int32_t argc, const char* const argv[]) noexcept {
     detail::report_summary();
 
     /* Reset the color */
-    printf("%s", detail::color_reset);
+    printf("%s\n", detail::color_reset);
 
     /* Return the success code */
-    return 0;
+    return detail::total_checks_failed == 0 ? 0 : -1;
 }
 
 }  // namespace test
