@@ -83,7 +83,7 @@ inline consteval RadixTree<T>::RadixTree(
 
         /* Shift every greater key one slot to the right */
         uint32_t j = i;
-        while (j > 0 && String::Compare(keys[j - 1], key) > 0) {
+        while (j > 0 && rune::strcmp(keys[j - 1], key) > 0) {
             keys[j] = keys[j - 1];
             values[j] = values[j - 1];
             --j;

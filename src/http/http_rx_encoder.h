@@ -131,7 +131,7 @@ inline uint32_t HttpRxEncoder::Chunked::Read(HttpTransport* const transport,
             /* Get the current chunk size */
             const char* after_chunk_size;
             bool chunk_size_overflow;
-            const uint64_t current_chunk_size = String::HexToInt<uint64_t>(
+            const uint64_t current_chunk_size = rune::hextoi<uint64_t>(
                 chunk_size_str,
                 min(peeked, sizeof(uint64_t) * 2),
                 after_chunk_size,

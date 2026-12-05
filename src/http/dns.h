@@ -18,7 +18,7 @@ public:
 };
 
 inline sockaddr_in DNS::Resolve(const char* const hostname) {
-    assert(hostname != nullptr && !String::Equal(hostname, ""));
+    assert(hostname != nullptr && !rune::streq(hostname, ""));
 
     /* Setting up hints : 1 entry + IPv4 only */
     addrinfo hints {
@@ -26,10 +26,8 @@ inline sockaddr_in DNS::Resolve(const char* const hostname) {
         .ai_socktype = SOCK_STREAM
     };
 
-    /* Save the result here */
-    addrinfo* info;
-
     /* Perform DNS lookup */
+    addrinfo* info;
     INFO_LOG("Resolving the domain: %s", hostname);
     if (getaddrinfo(hostname, nullptr, &hints, &info) != 0 || !info)
         throw HttpException("Failed to resolve the ip");

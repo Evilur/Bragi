@@ -215,8 +215,8 @@ inline HttpResponse::ParseResult HttpResponse::ReadHttp11ResponseLine(
     const char* buffer_ptr = buffer;
 
     /* Check for the right http first bytes */
-    if (!String::Equal(buffer_ptr, http_first_bytes,
-                       sizeof(http_first_bytes) - 1))
+    if (!rune::strneq(buffer_ptr, http_first_bytes,
+                      sizeof(http_first_bytes) - 1))
         return INVALID;
 
     /* Skip the http first bytes */
@@ -233,8 +233,8 @@ inline HttpResponse::ParseResult HttpResponse::ReadHttp11ResponseLine(
     /* Read the response status code */
     const char* after_status_code;
     bool status_code_overflow;
-    _status_code = String::ToInt<uint16_t>(
-        buffer_ptr, buffer_end - buffer_ptr,
+    _status_code = rune::stoi<uint16_t>(
+        buffer_ptr, size_t(buffer_end - buffer_ptr),
         after_status_code, status_code_overflow
     );
 
@@ -374,7 +374,7 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
              * If it statts with right bytes
              * But it is not a full string, return NEED_MORE
              * If all is OK, go next */
-            if (String::EqualIgnoreCase(
+            if (rune::strncaseeq(
                     buffer, close_value,
                     min(sizeof(close_value) - 1, buffer_size)
                 )) {
@@ -383,7 +383,7 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
 
                 _is_connection_close = true;
                 buffer += sizeof(close_value) - 1;
-            } else if (String::EqualIgnoreCase(
+            } else if (rune::strncaseeq(
                 buffer, keep_alive_value,
                 min(sizeof(keep_alive_value) - 1, buffer_size)
             )) {
@@ -404,7 +404,7 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
         case CONTENT_LENGTH: {
             const char* end_ptr;
             bool content_length_overflow;
-            _content_length = String::ToInt<uint64_t>(
+            _content_length = rune::stoi<uint64_t>(
                 buffer, buffer_end - buffer, end_ptr, content_length_overflow
             );
             if (content_length_overflow || end_ptr == buffer) return INVALID;
@@ -422,7 +422,7 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
              * If it statts with right bytes
              * But it is not a full string, return NEED_MORE
              * If all is OK, go next */
-            if (String::EqualIgnoreCase(
+            if (rune::strncaseeq(
                     buffer, chunked_value,
                     min(sizeof(chunked_value) - 1, buffer_size)
                 )) {
@@ -432,7 +432,10 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
                 _is_chunked_encoding = true;
                 buffer += sizeof(chunked_value) - 1;
                 break;
-            } else return SkipHeaderValue(
+            }
+
+            /* Else */
+            return SkipHeaderValue(
                 buffer, buffer_end, readingLongHeader
             );
         }
