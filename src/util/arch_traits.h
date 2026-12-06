@@ -7,12 +7,12 @@
 /* Probe SSE2 support */
 #  if (defined(__SSE2__) || defined(_M_X64) || \
       (defined(_M_IX86_FP) && _M_IX86_FP >= 2))
-#    define SUPPORT_SIMD_128_BITS
+#    define SUPPORT_SIMD_SSE2
 #  endif
 
 /* Probe AVX2 support */
 #  if (defined(__AVX2__) || defined(_M_AVX2))
-#    define SUPPORT_SIMD_256_BITS
+#    define SUPPORT_SIMD_AVX2
 #  endif
 
 #else

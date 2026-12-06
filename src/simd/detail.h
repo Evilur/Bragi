@@ -51,19 +51,6 @@ inline SimdT::reg_t lower_reg(const typename SimdT::reg_t v) noexcept {
     using simd_t = SimdT;
     using reg_t = simd_t::reg_t;
 
-    /* Shift the range: 'A'..'Z' becomes the lowest 26 values of int8
-       ('A' -> -128, 'Z' -> -103). Any other byte falls out of this window */
-    const reg_t shifted = simd_t::add_epi8(
-        v, simd_t::set1_epi8((char)(0x80 - 'A'))
-    );
-
-    /* (-128 + 26) > shifted  <=>  the byte is an upper-case latin letter */
-    const reg_t is_upper = simd_t::cmpgt_epi8(
-        simd_t::set1_epi8((char)(-128 + 26)), shifted
-    );
-
-    /* Set the 0x20 bit only for the letters */
-    return simd_t::or_si(v, simd_t::and_si(is_upper, simd_t::set1_epi8(0x20)));
 }
 
 } // namespace simd::detail

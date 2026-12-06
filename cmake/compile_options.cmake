@@ -1,4 +1,5 @@
 ADD_COMPILE_OPTIONS(
+    -xc++
     -flto=auto
     -march=native
     -mtune=native

@@ -1,40 +1,10 @@
 #pragma once
 
 #include "simd/detail.h"
+#include "simd/simd.h"
 #include "rune/char.h"
-#include "type/bitmask.h"
 
 namespace simd {
-
-[[nodiscard]]
-int32_t strcmp(const char* x1, const char* x2) noexcept;
-
-[[nodiscard]]
-int32_t strncmp(const char* x1, const char* x2, size_t len) noexcept;
-
-[[nodiscard]]
-bool streq(const char* x1, const char* x2) noexcept;
-
-[[nodiscard]]
-bool strneq(const char* x1, const char* x2, size_t len) noexcept;
-
-[[nodiscard]]
-int32_t strcasecmp(const char* x1, const char* x2) noexcept;
-
-[[nodiscard]]
-int32_t strncasecmp(const char* x1, const char* x2, size_t len) noexcept;
-
-[[nodiscard]]
-bool strcaseeq(const char* x1, const char* x2) noexcept;
-
-[[nodiscard]]
-bool strncaseeq(const char* x1, const char* x2, size_t len) noexcept;
-
-[[nodiscard]]
-int32_t memcmp(const void* x1, const void* x2, size_t size) noexcept;
-
-[[nodiscard]]
-bool memeq(const void* x1, const void* x2, size_t size) noexcept;
 
 namespace detail::compare {
 
@@ -46,7 +16,6 @@ T compare(
 ) noexcept;
 
 template <typename T, size_t Bits, size_t Size, OperationType CompareType>
-requires SimdBackendLike<SimdBackend<Bits>>
 [[nodiscard]]
 bool compare_blocks(
         const unsigned char*& x1, const unsigned char*& x2,
@@ -58,84 +27,6 @@ bool compare_blocks(
 /********************/
 /** Initializations */
 /********************/
-
-inline int32_t strcmp(const char* const x1, const char* const x2) noexcept {
-    return detail::compare::compare<
-        int32_t, detail::OperationType::STR, true>
-    ((const unsigned char*)x1, (const unsigned char*)x2);
-}
-
-inline int32_t strncmp(
-    const char* const x1, const char* const x2,
-    const size_t len
-) noexcept {
-    return detail::compare::compare<
-        int32_t, detail::OperationType::STR, false
-    >((const unsigned char*)x1, (const unsigned char*)x2, len);
-}
-
-inline bool streq(const char* const x1, const char* const x2) noexcept {
-    return detail::compare::compare<
-        bool, detail::OperationType::STR, true>
-    ((const unsigned char*)x1, (const unsigned char*)x2);
-}
-
-inline bool strneq(
-    const char* const x1, const char* const x2,
-    const size_t len
-) noexcept {
-    return detail::compare::compare<
-        bool, detail::OperationType::STR, false
-    >((const unsigned char*)x1, (const unsigned char*)x2, len);
-}
-
-inline int32_t strcasecmp(
-    const char* const x1, const char* const x2
-) noexcept {
-    return detail::compare::compare<
-        int32_t, detail::OperationType::STRCASE, true
-    >((const unsigned char*)x1, (const unsigned char*)x2);
-}
-
-inline int32_t strncasecmp(
-    const char* const x1, const char* const x2,
-    const size_t len
-) noexcept {
-    return detail::compare::compare<
-        int32_t, detail::OperationType::STRCASE, false
-    >((const unsigned char*)x1, (const unsigned char*)x2, len);
-}
-
-inline bool strcaseeq(const char* const x1, const char* const x2) noexcept {
-    return detail::compare::compare<
-        bool, detail::OperationType::STRCASE, true>
-    ((const unsigned char*)x1, (const unsigned char*)x2);
-}
-
-inline bool strncaseeq(
-    const char* const x1, const char* const x2,
-    const size_t len
-) noexcept {
-    return detail::compare::compare<
-        bool, detail::OperationType::STRCASE, false
-    >((const unsigned char*)x1, (const unsigned char*)x2, len);
-}
-
-inline int32_t memcmp(
-    const void* const x1, const void* const x2, const size_t size
-) noexcept {
-    return detail::compare::compare<
-        int32_t, detail::OperationType::MEM, false
-    >((const unsigned char*)x1, (const unsigned char*)x2, size);
-}
-
-inline bool memeq(
-    const void* const x1, const void* const x2, const size_t size
-) noexcept {
-    return detail::compare::compare<
-        bool, detail::OperationType::MEM, false
-    >((const unsigned char*)x1, (const unsigned char*)x2, size);
-}
 
 namespace detail::compare {
 
@@ -179,11 +70,11 @@ inline T compare(
 
         [[maybe_unused]] T result;
 
-#       ifdef SUPPORT_256_BIT
+#       ifdef SUPPORT_SIMD_256_BITS
         if (compare_blocks<T, 256, 32, CompareType>(x1, x2, room, result))
             return result;
 #       endif
-#       ifdef SUPPORT_128_BIT
+#       ifdef SUPPORT_SIMD_128_BITS
         if (compare_blocks<T, 128, 16, CompareType>(x1, x2, room, result))
             return result;
         if (compare_blocks<T, 128, 8, CompareType>(x1, x2, room, result))
@@ -232,16 +123,14 @@ inline T compare(
     }
 }
 
-template <
-    typename T, size_t Bits, size_t Size, detail::OperationType CompareType
-> requires detail::SimdBackendLike<detail::SimdBackend<Bits>>
+template <typename T, size_t Bits, size_t Size, OperationType CompareType>
 inline bool compare_blocks(
     const unsigned char*& x1, const unsigned char*& x2,
     size_t& room, T& result
 ) noexcept {
     /* Get the simd wrapper */
-    using simd_t = SimdBackend<Bits>;
-    using reg_t = simd_t::reg_t;
+    using simd_t = Simd<Bits>;
+    using regi_t = simd_t::regi_t;
     using mask_t = simd_t::mask_t;
 
     /* Less than one register: nothing to do (and nothing to step back into) */
@@ -254,7 +143,7 @@ inline bool compare_blocks(
         const unsigned char* ptr2
     ) noexcept -> bool {
         /* Load the data to the reg */
-        reg_t vx1; reg_t vx2;
+        regi_t vx1; regi_t vx2;
         if constexpr (CompareType == OperationType::MEM) {
             vx1 = simd_t::load(ptr1);
             vx2 = simd_t::load(ptr2);

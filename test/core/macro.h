@@ -113,7 +113,7 @@ static void test_fn_##GROUP##_##NAME()
 #define TOSTRING(X) TOSTRING_IMPL(X)
 #define CONSTEVAL_COMPARE_IMPL(EXPR, MACRO_NAME) {                            \
     static_assert(                                                            \
-        (EXPR),                                                               \
+        (EXPR),                                                              \
         "[" MACRO_NAME " Failed]:\n"                                          \
         " - Expression: " #EXPR "\n"                                          \
         " - Location: " __FILE__ ":" TOSTRING(__LINE__)                       \

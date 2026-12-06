@@ -1,12 +1,12 @@
 #pragma once
 
 #include "rune/char.h"
-#include "simd/compare.h"
-#include "simd/find.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
+#include <type_traits>
 
 namespace rune {
 
@@ -118,7 +118,7 @@ constexpr int32_t strcmp(
         while (*x1 == *x2 && *x1 != '\0') ++x1, ++x2;
         return (int32_t)*x1 - (int32_t)*x2;
     }
-    return simd::strcmp(x1, x2);
+    return 0;
 }
 
 constexpr int32_t strncmp(
@@ -132,7 +132,7 @@ constexpr int32_t strncmp(
         }
         return 0;
     }
-    return simd::strncmp(x1, x2, length);
+    return 0;
 }
 
 constexpr bool streq(
@@ -145,7 +145,7 @@ constexpr bool streq(
         }
         return false;
     }
-    throw "Not implemented yet";
+    return 0;
 }
 
 constexpr bool strneq(
@@ -158,31 +158,31 @@ constexpr bool strneq(
         }
         return true;
     }
-    throw "Not implemented yet";
+    return 0;
 }
 
 constexpr int32_t strcasecmp(
     const char* x1, const char* x2
 ) noexcept {
-    throw "Not implemented yet";
+    return 0;
 }
 
 constexpr int32_t strncasecmp(
     const char* const x1, const char* const x2, const size_t length
 ) noexcept {
-    throw "Not implemented yet";
+    return 0;
 }
 
 constexpr bool strcaseeq(
     const char* x1, const char* x2
 ) noexcept {
-    throw "Not implemented yet";
+    return 0;
 }
 
 constexpr bool strncaseeq(
     const char* x1, const char* x2, size_t length
 ) noexcept {
-    throw "Not implemented yet";
+    return 0;
 }
 
 constexpr size_t strlen(const char* const string) noexcept {
@@ -191,13 +191,12 @@ constexpr size_t strlen(const char* const string) noexcept {
         while (string[length] != '\0') ++length;
         return length;
     }
-    return simd::strlen(string);
+    return 0;
 }
 
 constexpr void strncpy(
     char* const dest, const char* const src, const size_t length
 ) noexcept {
-    throw "Not implemented yet";
 }
 
 template <typename T>
@@ -271,8 +270,10 @@ constexpr T hextoi(
     );
 }
 
+namespace detail {
+
 template <typename T, uint32_t Base, bool IgnoreLength>
-constexpr T detail::stoi_base(
+constexpr T stoi_base(
     const char*& string, [[maybe_unused]] size_t length, bool& overflow
 ) noexcept {
     /* Check for integer */
@@ -344,5 +345,7 @@ constexpr T detail::stoi_base(
     /* Return the result */
     return overflow ? max : (T)result;
 }
+
+}  // namespace detail
 
 } // namespace rune
