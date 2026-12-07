@@ -2,7 +2,6 @@
 
 #include "util/arch_traits.h"
 
-#include <cstddef>
 #include <immintrin.h>
 
 template <size_t Bits>

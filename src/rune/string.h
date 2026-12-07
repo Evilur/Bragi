@@ -1,6 +1,7 @@
 #pragma once
 
 #include "rune/char.h"
+#include "rune/detail/compare.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -118,7 +119,9 @@ constexpr int32_t strcmp(
         while (*x1 == *x2 && *x1 != '\0') ++x1, ++x2;
         return (int32_t)*x1 - (int32_t)*x2;
     }
-    return 0;
+    return detail::compare::compare<
+        int32_t, detail::OperationType::STRING, true
+    >((const unsigned char*)x1, (const unsigned char*)x2);
 }
 
 constexpr int32_t strncmp(
@@ -132,7 +135,9 @@ constexpr int32_t strncmp(
         }
         return 0;
     }
-    return 0;
+    return detail::compare::compare<
+        int32_t, detail::OperationType::STRING, false
+    >((const unsigned char*)x1, (const unsigned char*)x2, length);
 }
 
 constexpr bool streq(
@@ -145,7 +150,9 @@ constexpr bool streq(
         }
         return false;
     }
-    return 0;
+    return detail::compare::compare<
+        bool, detail::OperationType::STRING, true
+    >((const unsigned char*)x1, (const unsigned char*)x2);
 }
 
 constexpr bool strneq(
@@ -158,31 +165,67 @@ constexpr bool strneq(
         }
         return true;
     }
-    return 0;
+    return detail::compare::compare<
+        bool, detail::OperationType::STRING, false
+    >((const unsigned char*)x1, (const unsigned char*)x2, length);
 }
 
 constexpr int32_t strcasecmp(
     const char* x1, const char* x2
 ) noexcept {
-    return 0;
+    if consteval {
+        while (*x1 == *x2 && *x1 != '\0') ++x1, ++x2;
+        return (int32_t)*x1 - (int32_t)*x2;
+    }
+    return detail::compare::compare<
+        int32_t, detail::OperationType::STRING, true
+    >((const unsigned char*)x1, (const unsigned char*)x2);
 }
 
-constexpr int32_t strncasecmp(
+constexpr int32_t strcasencmp(
     const char* const x1, const char* const x2, const size_t length
 ) noexcept {
-    return 0;
+    if consteval {
+        for (size_t i = 0; i < length; ++i) {
+            if (x1[i] != x2[i])
+                return (int32_t)x1[i] - (int32_t)x2[i];
+            if (x1[i] == '\0') return 0;
+        }
+        return 0;
+    }
+    return detail::compare::compare<
+        int32_t, detail::OperationType::STRING, false
+    >((const unsigned char*)x1, (const unsigned char*)x2, length);
 }
 
 constexpr bool strcaseeq(
     const char* x1, const char* x2
 ) noexcept {
-    return 0;
+    if consteval {
+        while (*x1 == *x2) {
+            if (*x1 == '\0') return true;
+            ++x1, ++x2;
+        }
+        return false;
+    }
+    return detail::compare::compare<
+        bool, detail::OperationType::STRING, true
+    >((const unsigned char*)x1, (const unsigned char*)x2);
 }
 
-constexpr bool strncaseeq(
-    const char* x1, const char* x2, size_t length
+constexpr bool strcaseneq(
+    const char* const x1, const char* const x2, const size_t length
 ) noexcept {
-    return 0;
+    if consteval {
+        for (size_t i = 0; i < length; ++i) {
+            if (x1[i] != x2[i]) return false;
+            if (x1[i] == '\0') return true;
+        }
+        return true;
+    }
+    return detail::compare::compare<
+        bool, detail::OperationType::STRING, false
+    >((const unsigned char*)x1, (const unsigned char*)x2, length);
 }
 
 constexpr size_t strlen(const char* const string) noexcept {

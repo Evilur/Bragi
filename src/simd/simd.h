@@ -8,7 +8,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
-#include <xmmintrin.h>
 
 /**
  * A special wrapper for simd intrinsic
@@ -17,12 +16,11 @@
 template <size_t Bits>
 class Simd final {
 public:
-    static_assert(
-        Bits == 128 || Bits == 256  ||
-        Bits == 512 || Bits == 1024 ||
-        Bits == 2048
-    );
+    static_assert(std::has_single_bit(Bits),
+                  "Bits number must be a power of two");
+    static_assert(Bits >= 64 && Bits <= 512);
 
+    static constexpr size_t WIDTH = Bits / 8;
     using regf_t = SimdTypes<Bits>::regf_t;
     using regd_t = SimdTypes<Bits>::regd_t;
     using regi_t = SimdTypes<Bits>::regi_t;
@@ -30,30 +28,29 @@ public:
 
     PREVENT_INSTANTIATION(Simd);
 
+    template <size_t Size = WIDTH>
     static regi_t Load(const regi_t* ptr) noexcept;
-    template <size_t Size>
-    static regi_t Load(const regi_t* ptr) noexcept;
 
-    static regi_t LoadString(const regi_t* ptr) noexcept;
-    template <size_t Size>
+    template <size_t Size = WIDTH>
+    __attribute__((no_sanitize("address")))
     static regi_t LoadString(const regi_t* ptr) noexcept;
 
     template <typename T>
     requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
-    static bool CompareMemory(regi_t x1, regi_t x2, T& result) noexcept;
+    static bool FindDiffMemory(regi_t x1, regi_t x2, T& result) noexcept;
 
     template <typename T>
     requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
-    static bool CompareString(regi_t x1, regi_t x2, T& result) noexcept;
+    static bool FindDiffString(regi_t x1, regi_t x2, T& result) noexcept;
 
     template <typename T>
     requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
-    static bool CompareStrcase(regi_t x1, regi_t x2, T& result) noexcept;
+    static bool FindDiffStrcase(regi_t x1, regi_t x2, T& result) noexcept;
 
 private:
     template <typename T>
     requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
-    static bool MaskDiff(mask_t mask, T& result) noexcept;
+    static bool MaskFindDiff(mask_t mask, T& result) noexcept;
 
     static regi_t ToLower(regi_t reg) noexcept;
 };
@@ -61,7 +58,7 @@ private:
 template <size_t Bits>
 template <typename T>
 requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
-inline bool Simd<Bits>::MaskDiff(const mask_t mask, T& result) noexcept {
+inline bool Simd<Bits>::MaskFindDiff(const mask_t mask, T& result) noexcept {
     /* Create a bitmask */
     Bitmask<mask_t> bitmask = mask;
 
@@ -77,3 +74,25 @@ inline bool Simd<Bits>::MaskDiff(const mask_t mask, T& result) noexcept {
 }
 
 #include "simd/backend/x86/sse2.h"
+
+namespace simd
+{
+
+inline constexpr size_t sizes[] = { 64, 32, 16, 8 };
+
+inline constexpr size_t registers[] = {
+#ifdef SUPPORT_SIMD_64_BITS
+    64,
+#endif
+#ifdef SUPPORT_SIMD_128_BITS
+    128,
+#endif
+#ifdef SUPPORT_SIMD_256_BITS
+    256,
+#endif
+#ifdef SUPPORT_SIMD_512_BITS
+    512,
+#endif
+};
+
+}  // namespace simd
