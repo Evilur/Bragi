@@ -133,12 +133,13 @@ inline bool find_block_diff(
     /* Get the simd wrapper */
     using simd_t = Simd<Bits>;
     using regi_t = simd_t::regi_t;
+    using mask_t = simd_t::mask_t;
 
     /* Less than one register: nothing to do (and nothing to step back into) */
     if (room < Size) return false;
 
     /* Main loop: whole registers (the same as it was before) */
-    for (;;) {
+    for (; room >= Size; room -= Size, x1 += Size, x2 += Size) {
         /* Load the data to the registers */
         regi_t vx1; regi_t vx2;
         if constexpr (CompareType == OperationType::MEMORY)
@@ -148,36 +149,51 @@ inline bool find_block_diff(
             vx1 = simd_t::template LoadString<Size>((const regi_t*)x1),
             vx2 = simd_t::template LoadString<Size>((const regi_t*)x2);
 
-        /* Try to find the difference */
-        if constexpr (CompareType == OperationType::MEMORY) {
-            if (simd_t::template FindDiffMemory<T>(vx1, vx2, result)) {
-                if constexpr (std::is_same_v<T, int32_t>)
-                    result = (int32_t)x1[result] - (int32_t)x2[result];
-                return true;
+        /* Get the difference bitmask */
+        Bitmask<mask_t> mask;
+        if constexpr (CompareType == OperationType::MEMORY)
+            mask = simd_t::MemoryMask(vx1, vx2);
+        else if constexpr (CompareType == OperationType::STRING)
+            mask = simd_t::StringMask(vx1, vx2);
+        else if constexpr (CompareType == OperationType::STRCASE)
+            mask = simd_t::StrcaseMask(vx1, vx2);
+
+        /* If there is no difference */
+        if (mask.All()) continue;
+
+        /* If there is a difference */
+        if constexpr (std::is_same_v<T, bool>) {
+            if constexpr (CompareType == OperationType::MEMORY) result = false;
+            else {
+                /* The index of the difference */
+                const int32_t index = mask.CountOnesRight();
+
+                /* Set the result */
+                if constexpr (CompareType == OperationType::STRING)
+                    result = (int32_t)x1[index] == (int32_t)x2[index];
+                else if constexpr (CompareType == OperationType::STRCASE)
+                    result = (int32_t)ascii_to_lower(x1[index]) ==
+                             (int32_t)ascii_to_lower(x2[index]);
             }
-        } else if constexpr (CompareType == OperationType::STRING) {
-            if (simd_t::template FindDiffString<T>(vx1, vx2, result)) {
-                if constexpr (std::is_same_v<T, int32_t>)
-                    result = (int32_t)x1[result] - (int32_t)x2[result];
-                return true;
-            }
-        } else if constexpr (CompareType == OperationType::STRCASE) {
-            if (simd_t::template FindDiffStrcase<T>(vx1, vx2, result)) {
-                if constexpr (std::is_same_v<T, int32_t>)
-                    result = (int32_t)ascii_to_lower(x1[result]) -
-                             (int32_t)ascii_to_lower(x2[result]);
-                return true;
-            }
+        } else if constexpr (std::is_same_v<T, int32_t>) {
+            /* The index of the difference */
+            const int32_t index = mask.CountOnesRight();
+
+            /* Set the result */
+            if constexpr (CompareType == OperationType::MEMORY ||
+                          CompareType == OperationType::STRING)
+                result = (int32_t)x1[index] - (int32_t)x2[index];
+            else if constexpr (CompareType == OperationType::STRCASE)
+                result = (int32_t)ascii_to_lower(x1[index]) -
+                         (int32_t)ascii_to_lower(x2[index]);
         }
 
-        /* Update the size value and the pointers */
-        room -= Size;
-        x1   += Size;
-        x2   += Size;
-
-        /* The whole room is consumed and nothing was found */
-        if (room < Size) return false;
+        /* Exit the method with the success code */
+        return true;
     }
+
+    /* The whole room is consumed and nothing was found */
+    return false;
 }
 
 } // namespace rune::detail::compare

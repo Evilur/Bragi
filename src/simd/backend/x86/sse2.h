@@ -35,42 +35,22 @@ noexcept {
 }
 
 template <>
-template <typename T>
-requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
-inline bool Simd<128>::FindDiffMemory(
-    const regi_t x1, const regi_t x2, T& result
+inline Simd<128>::mask_t Simd<128>::MemoryMask(
+    const regi_t x1, const regi_t x2
 ) noexcept {
-    return MaskFindDiff<T>(_mm_movemask_epi8(_mm_cmpeq_epi8(x1, x2)), result);
+    return (mask_t)_mm_movemask_epi8(_mm_cmpeq_epi8(x1, x2));
 }
 
 template <>
-template <typename T>
-requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
-inline bool Simd<128>::FindDiffString(
-    const regi_t x1, const regi_t x2, T& result
+inline Simd<128>::mask_t Simd<128>::StringMask(
+    const regi_t x1, const regi_t x2
 ) noexcept {
-    return MaskFindDiff<T>(
-        _mm_movemask_epi8(
-            _mm_andnot_si128(
-                _mm_cmpeq_epi8(x1, _mm_setzero_si128()),
-                _mm_cmpeq_epi8(x1, x2)
-            )
-        ), result);
-}
-
-template <>
-template <typename T>
-requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
-inline bool Simd<128>::FindDiffStrcase(
-    const regi_t x1, const regi_t x2, T& result
-) noexcept {
-    return MaskFindDiff<T>(
-        _mm_movemask_epi8(
-            _mm_andnot_si128(
-                _mm_cmpeq_epi8(x1, _mm_setzero_si128()),
-                _mm_cmpeq_epi8(ToLower(x1), ToLower(x2))
-            )
-        ), result);
+    return (mask_t)_mm_movemask_epi8(
+        _mm_andnot_si128(
+            _mm_cmpeq_epi8(x1, _mm_setzero_si128()),
+            _mm_cmpeq_epi8(x1, x2)
+        )
+    );
 }
 
 template <>
@@ -87,7 +67,21 @@ inline Simd<128>::regi_t Simd<128>::ToLower(const regi_t reg) noexcept {
     );
 
     /* Set the 0x20 bit only for the letters */
-    return _mm_or_si128(reg, _mm_and_si128(is_upper, _mm_set1_epi8(0x20)));
+    return _mm_or_si128(
+        reg, _mm_and_si128(is_upper, _mm_set1_epi8(0x20))
+    );
+}
+
+template <>
+inline Simd<128>::mask_t Simd<128>::StrcaseMask(
+    const regi_t x1, const regi_t x2
+) noexcept {
+    return (mask_t)_mm_movemask_epi8(
+        _mm_andnot_si128(
+            _mm_cmpeq_epi8(x1, _mm_setzero_si128()),
+            _mm_cmpeq_epi8(ToLower(x1), ToLower(x2))
+        )
+    );
 }
 
 #endif // ifdef SUPPORT_SIMD_SSE2

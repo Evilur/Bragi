@@ -43,44 +43,22 @@ noexcept {
 }
 
 template <>
-template <typename T>
-requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
-inline bool Simd<256>::FindDiffMemory(
-    const regi_t x1, const regi_t x2, T& result
+inline Simd<256>::mask_t Simd<256>::MemoryMask(
+    const regi_t x1, const regi_t x2
 ) noexcept {
-    return MaskFindDiff<T>(
-        _mm256_movemask_epi8(_mm256_cmpeq_epi8(x1, x2)), result
+    return (mask_t)_mm256_movemask_epi8(_mm256_cmpeq_epi8(x1, x2));
+}
+
+template <>
+inline Simd<256>::mask_t Simd<256>::StringMask(
+    const regi_t x1, const regi_t x2
+) noexcept {
+    return (mask_t)_mm256_movemask_epi8(
+        _mm256_andnot_si256(
+            _mm256_cmpeq_epi8(x1, _mm256_setzero_si256()),
+            _mm256_cmpeq_epi8(x1, x2)
+        )
     );
-}
-
-template <>
-template <typename T>
-requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
-inline bool Simd<256>::FindDiffString(
-    const regi_t x1, const regi_t x2, T& result
-) noexcept {
-    return MaskFindDiff<T>(
-        _mm256_movemask_epi8(
-            _mm256_andnot_si256(
-                _mm256_cmpeq_epi8(x1, _mm256_setzero_si256()),
-                _mm256_cmpeq_epi8(x1, x2)
-            )
-        ), result);
-}
-
-template <>
-template <typename T>
-requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
-inline bool Simd<256>::FindDiffStrcase(
-    const regi_t x1, const regi_t x2, T& result
-) noexcept {
-    return MaskFindDiff<T>(
-        _mm256_movemask_epi8(
-            _mm256_andnot_si256(
-                _mm256_cmpeq_epi8(x1, _mm256_setzero_si256()),
-                _mm256_cmpeq_epi8(ToLower(x1), ToLower(x2))
-            )
-        ), result);
 }
 
 template <>
@@ -99,6 +77,18 @@ inline Simd<256>::regi_t Simd<256>::ToLower(const regi_t reg) noexcept {
     /* Set the 0x20 bit only for the letters */
     return _mm256_or_si256(
         reg, _mm256_and_si256(is_upper, _mm256_set1_epi8(0x20))
+    );
+}
+
+template <>
+inline Simd<256>::mask_t Simd<256>::StrcaseMask(
+    const regi_t x1, const regi_t x2
+) noexcept {
+    return (mask_t) _mm256_movemask_epi8(
+        _mm256_andnot_si256(
+            _mm256_cmpeq_epi8(x1, _mm256_setzero_si256()),
+            _mm256_cmpeq_epi8(ToLower(x1), ToLower(x2))
+        )
     );
 }
 
