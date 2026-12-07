@@ -7,7 +7,7 @@
 
 #include <cstddef>
 
-namespace rune::detail::compare {
+namespace rune::detail {
 
 template <typename T, OperationType CompareType, bool IgnoreSize>
 requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
@@ -196,4 +196,4 @@ inline bool find_block_diff(
     return false;
 }
 
-} // namespace rune::detail::compare
+} // namespace rune::detail
