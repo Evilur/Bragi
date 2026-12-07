@@ -10,10 +10,10 @@ template <size_t Size>
 inline Simd<128>::regi_t Simd<128>::Load(const regi_t* const ptr)
 noexcept {
     static_assert(Size == 8 || Size == 16);
-    if constexpr (Size == 8)
-        return _mm_loadl_epi64(ptr);
-    else if constexpr (Size == 16)
+    if constexpr (Size == 16)
         return _mm_loadu_si128(ptr);
+    else if constexpr (Size == 8)
+        return _mm_set_epi64x(-1, *(const int64_t*)ptr);
 }
 
 template <>
@@ -22,10 +22,10 @@ __attribute__((no_sanitize("address")))
 inline Simd<128>::regi_t Simd<128>::LoadString(const regi_t* const ptr)
 noexcept {
     static_assert(Size == 8 || Size == 16);
-    if constexpr (Size == 8)
-        return _mm_loadl_epi64(ptr);
-    else if constexpr (Size == 16)
+    if constexpr (Size == 16)
         return _mm_loadu_si128(ptr);
+    else if constexpr (Size == 8)
+        return _mm_set_epi64x(-1, *(const int64_t*)ptr);
 }
 
 template <>
@@ -34,7 +34,7 @@ requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
 inline bool Simd<128>::FindDiffMemory(
     const regi_t x1, const regi_t x2, T& result
 ) noexcept {
-    return MaskFindDiff(_mm_movemask_epi8(_mm_cmpeq_epi8(x1, x2)), result);
+    return MaskFindDiff<T>(_mm_movemask_epi8(_mm_cmpeq_epi8(x1, x2)), result);
 }
 
 template <>
@@ -43,7 +43,7 @@ requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
 inline bool Simd<128>::FindDiffString(
     const regi_t x1, const regi_t x2, T& result
 ) noexcept {
-    return MaskFindDiff(
+    return MaskFindDiff<T>(
         _mm_movemask_epi8(
             _mm_andnot_si128(
                 _mm_cmpeq_epi8(x1, _mm_setzero_si128()),
@@ -58,7 +58,7 @@ requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
 inline bool Simd<128>::FindDiffStrcase(
     const regi_t x1, const regi_t x2, T& result
 ) noexcept {
-    return MaskFindDiff(
+    return MaskFindDiff<T>(
         _mm_movemask_epi8(
             _mm_andnot_si128(
                 _mm_cmpeq_epi8(x1, _mm_setzero_si128()),

@@ -174,8 +174,6 @@ constexpr int32_t strcasecmp(
     const char* x1, const char* x2
 ) noexcept {
     if consteval {
-        while (*x1 == *x2 && *x1 != '\0') ++x1, ++x2;
-        return (int32_t)*x1 - (int32_t)*x2;
     }
     return detail::compare::compare<
         int32_t, detail::OperationType::STRING, true
@@ -186,12 +184,6 @@ constexpr int32_t strcasencmp(
     const char* const x1, const char* const x2, const size_t length
 ) noexcept {
     if consteval {
-        for (size_t i = 0; i < length; ++i) {
-            if (x1[i] != x2[i])
-                return (int32_t)x1[i] - (int32_t)x2[i];
-            if (x1[i] == '\0') return 0;
-        }
-        return 0;
     }
     return detail::compare::compare<
         int32_t, detail::OperationType::STRING, false
@@ -202,11 +194,6 @@ constexpr bool strcaseeq(
     const char* x1, const char* x2
 ) noexcept {
     if consteval {
-        while (*x1 == *x2) {
-            if (*x1 == '\0') return true;
-            ++x1, ++x2;
-        }
-        return false;
     }
     return detail::compare::compare<
         bool, detail::OperationType::STRING, true
@@ -217,11 +204,6 @@ constexpr bool strcaseneq(
     const char* const x1, const char* const x2, const size_t length
 ) noexcept {
     if consteval {
-        for (size_t i = 0; i < length; ++i) {
-            if (x1[i] != x2[i]) return false;
-            if (x1[i] == '\0') return true;
-        }
-        return true;
     }
     return detail::compare::compare<
         bool, detail::OperationType::STRING, false

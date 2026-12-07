@@ -67,9 +67,9 @@ inline bool Simd<Bits>::MaskFindDiff(const mask_t mask, T& result) noexcept {
 
     /* If there is a difference */
     if constexpr (std::is_same_v<T, bool>)
-        result = bitmask.CountOnesRight();
-    else
         result = false;
+    else if constexpr (std::is_same_v<T, int32_t>)
+        result = bitmask.CountOnesRight();
     return true;
 }
 

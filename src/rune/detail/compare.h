@@ -136,7 +136,7 @@ inline bool find_block_diff(
     if (room < Size) return false;
 
     /* Main loop: whole registers (the same as it was before) */
-    for (;; room -= Size, x1 += Size, x2 += Size) {
+    for (;;) {
         /* Load the data to the registers */
         regi_t vx1; regi_t vx2;
         if constexpr (CompareType == OperationType::MEMORY)
@@ -148,15 +148,30 @@ inline bool find_block_diff(
 
         /* Try to find the difference */
         if constexpr (CompareType == OperationType::MEMORY) {
-            if (simd_t::template FindDiffMemory<T>(vx1, vx2, result))
+            if (simd_t::template FindDiffMemory<T>(vx1, vx2, result)) {
+                if constexpr (std::is_same_v<T, int32_t>)
+                    result = (int32_t)x1[result] - (int32_t)x2[result];
                 return true;
+            }
         } else if constexpr (CompareType == OperationType::STRING) {
-            if (simd_t::template FindDiffString<T>(vx1, vx2, result))
+            if (simd_t::template FindDiffString<T>(vx1, vx2, result)) {
+                if constexpr (std::is_same_v<T, int32_t>)
+                    result = (int32_t)x1[result] - (int32_t)x2[result];
                 return true;
+            }
         } else if constexpr (CompareType == OperationType::STRCASE) {
-            if (simd_t::template FindDiffStrcase<T>(vx1, vx2, result))
+            if (simd_t::template FindDiffStrcase<T>(vx1, vx2, result)) {
+                if constexpr (std::is_same_v<T, int32_t>)
+                    result = (int32_t)ascii_to_lower(x1[result]) -
+                             (int32_t)ascii_to_lower(x2[result]);
                 return true;
+            }
         }
+
+        /* Update the size value and the pointers */
+        room -= Size;
+        x1   += Size;
+        x2   += Size;
 
         /* The whole room is consumed and nothing was found */
         if (room < Size) return false;
