@@ -3,7 +3,7 @@
 #include "simd/simd.h"
 
 #ifdef SUPPORT_SIMD_AVX2
-#define SUPPORT_SIMD_128_BITS
+#define SUPPORT_SIMD_256_BITS
 
 template <>
 template <size_t Size>
