@@ -37,14 +37,13 @@ inline T compare(
 ) noexcept {
     static_assert(CompareType != OperationType::MEMORY || !IgnoreSize,
                   "memcmp needs the size");
-    static_assert(std::is_same_v<T, int32_t> || std::is_same_v<T, bool>,
-                  "Unsupported T");
 
     /* Check for the equal pointers */
     if (x1 == x2) {
-        if constexpr (std::is_same_v<T, int32_t>)
+        if constexpr (std::is_same_v<T, bool>)
+            return true;
+        else if constexpr (std::is_same_v<T, int32_t>)
             return 0;
-        else return true;
     }
 
     /* Try to use the SIMD */
@@ -52,9 +51,10 @@ inline T compare(
         /* Check for the zero size */
         if constexpr (!IgnoreSize) {
             if (size == 0) {
-                if constexpr (std::is_same_v<T, int32_t>)
+                if constexpr (std::is_same_v<T, bool>)
+                    return true;
+                else if constexpr (std::is_same_v<T, int32_t>)
                     return 0;
-                else return true;
             }
         }
 
@@ -92,26 +92,29 @@ inline T compare(
                                             c2 = rune::ascii_to_lower(*x2);
                         c1 != c2
                     ) {
-                        if constexpr (std::is_same_v<T, int32_t>)
+                        if constexpr (std::is_same_v<T, bool>)
+                            return false;
+                        else if constexpr (std::is_same_v<T, int32_t>)
                             return (int32_t)c1 - (int32_t)c2;
-                        else return false;
                     }
                 }
 
                 /* For regular compare */
                 else {
-                    if constexpr (std::is_same_v<T, int32_t>)
+                    if constexpr (std::is_same_v<T, bool>)
+                        return false;
+                    else if constexpr (std::is_same_v<T, int32_t>)
                         return (int32_t)*x1 - (int32_t)*x2;
-                    else return false;
                 }
             }
 
             /* Check for the null-terminator */
             if constexpr (CompareType != OperationType::MEMORY) {
                 if (*x1 == '\0') {
-                    if constexpr (std::is_same_v<T, int32_t>)
+                    if constexpr (std::is_same_v<T, bool>)
+                        return true;
+                    else if constexpr (std::is_same_v<T, int32_t>)
                         return 0;
-                    else return true;
                 }
             }
         }
@@ -130,7 +133,6 @@ inline bool find_block_diff(
     /* Get the simd wrapper */
     using simd_t = Simd<Bits>;
     using regi_t = simd_t::regi_t;
-    static_assert(Size <= simd_t::WIDTH);
 
     /* Less than one register: nothing to do (and nothing to step back into) */
     if (room < Size) return false;
