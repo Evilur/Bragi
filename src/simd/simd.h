@@ -73,6 +73,7 @@ inline bool Simd<Bits>::MaskFindDiff(const mask_t mask, T& result) noexcept {
     return true;
 }
 
+#include "simd/backend/x86/avx2.h"
 #include "simd/backend/x86/sse2.h"
 
 namespace simd

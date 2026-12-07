@@ -9,11 +9,14 @@ template <>
 template <size_t Size>
 inline Simd<128>::regi_t Simd<128>::Load(const regi_t* const ptr)
 noexcept {
-    static_assert(Size == 8 || Size == 16);
+    static_assert(std::has_single_bit(Size),
+                  "Size number must be a power of two");
+    static_assert(Size >= 8 && Size <= 16);
+
     if constexpr (Size == 16)
         return _mm_loadu_si128(ptr);
     else if constexpr (Size == 8)
-        return _mm_set_epi64x(-1, *(const int64_t*)ptr);
+        return _mm_set_epi64x(*(const int64_t*)ptr, -1LL);
 }
 
 template <>
@@ -21,11 +24,14 @@ template <size_t Size>
 __attribute__((no_sanitize("address")))
 inline Simd<128>::regi_t Simd<128>::LoadString(const regi_t* const ptr)
 noexcept {
-    static_assert(Size == 8 || Size == 16);
+    static_assert(std::has_single_bit(Size),
+                  "Size number must be a power of two");
+    static_assert(Size >= 8 && Size <= 16);
+
     if constexpr (Size == 16)
         return _mm_loadu_si128(ptr);
     else if constexpr (Size == 8)
-        return _mm_set_epi64x(-1, *(const int64_t*)ptr);
+        return _mm_set_epi64x(*(const int64_t*)ptr, -1LL);
 }
 
 template <>
