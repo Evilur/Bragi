@@ -18,7 +18,7 @@ class Simd final {
 public:
     static_assert(std::has_single_bit(Bits),
                   "Bits number must be a power of two");
-    static_assert(Bits >= 64 && Bits <= 512);
+    static_assert(Bits >= 128 && Bits <= 512);
 
     static constexpr size_t WIDTH = Bits / 8;
     using regf_t = SimdTypes<Bits>::regf_t;
