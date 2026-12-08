@@ -2,12 +2,11 @@
 
 #include "rune/char.h"
 #include "rune/detail/compare.h"
+#include "rune/detail/stoi.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <limits>
-#include <type_traits>
 
 namespace rune {
 
@@ -101,16 +100,6 @@ static constexpr T hextoi(
     const char*& after_ptr, bool& overflow
 ) noexcept;
 
-namespace detail {
-
-template <typename T, uint32_t Base, bool IgnoreLength>
-[[nodiscard]]
-static constexpr T stoi_base(
-    const char*& string, size_t length, bool& overflow
-) noexcept;
-
-} // namespace detail
-
 /********************/
 /** Initializations */
 /********************/
@@ -125,10 +114,11 @@ constexpr int32_t strcmp(
                                    (int32_t)(unsigned char)*x2;
             if (*x1 == '\0') return 0;
         }
+    } else {
+        return detail::compare<
+            int32_t, detail::OperationType::STRING, true
+        >((const unsigned char*)x1, (const unsigned char*)x2);
     }
-    return detail::compare<
-        int32_t, detail::OperationType::STRING, true
-    >((const unsigned char*)x1, (const unsigned char*)x2);
 }
 
 constexpr int32_t strncmp(
@@ -142,10 +132,11 @@ constexpr int32_t strncmp(
             if (*x1 == '\0') return 0;
         }
         return 0;
+    } else {
+        return detail::compare<
+            int32_t, detail::OperationType::STRING, false
+        >((const unsigned char*)x1, (const unsigned char*)x2, length);
     }
-    return detail::compare<
-        int32_t, detail::OperationType::STRING, false
-    >((const unsigned char*)x1, (const unsigned char*)x2, length);
 }
 
 constexpr bool streq(
@@ -157,10 +148,11 @@ constexpr bool streq(
             if (*x1 != *x2) return false;
             if (*x1 == '\0') return true;
         }
+    } else {
+        return detail::compare<
+            bool, detail::OperationType::STRING, true
+        >((const unsigned char*)x1, (const unsigned char*)x2);
     }
-    return detail::compare<
-        bool, detail::OperationType::STRING, true
-    >((const unsigned char*)x1, (const unsigned char*)x2);
 }
 
 constexpr bool strneq(
@@ -173,10 +165,11 @@ constexpr bool strneq(
             if (*x1 == '\0') return true;
         }
         return true;
+    } else {
+        return detail::compare<
+            bool, detail::OperationType::STRING, false
+        >((const unsigned char*)x1, (const unsigned char*)x2, length);
     }
-    return detail::compare<
-        bool, detail::OperationType::STRING, false
-    >((const unsigned char*)x1, (const unsigned char*)x2, length);
 }
 
 constexpr int32_t strcasecmp(
@@ -191,10 +184,11 @@ constexpr int32_t strcasecmp(
                                  (int32_t)(unsigned char)c2;
             if (c1 == '\0') return 0;
         }
+    } else {
+        return detail::compare<
+            int32_t, detail::OperationType::STRCASE, true
+        >((const unsigned char*)x1, (const unsigned char*)x2);
     }
-    return detail::compare<
-        int32_t, detail::OperationType::STRCASE, true
-    >((const unsigned char*)x1, (const unsigned char*)x2);
 }
 
 constexpr int32_t strncasecmp(
@@ -210,10 +204,11 @@ constexpr int32_t strncasecmp(
             if (c1 == '\0') return 0;
         }
         return 0;
+    } else {
+        return detail::compare<
+            int32_t, detail::OperationType::STRCASE, false
+        >((const unsigned char*)x1, (const unsigned char*)x2, length);
     }
-    return detail::compare<
-        int32_t, detail::OperationType::STRCASE, false
-    >((const unsigned char*)x1, (const unsigned char*)x2, length);
 }
 
 constexpr bool strcaseeq(
@@ -227,10 +222,11 @@ constexpr bool strcaseeq(
             if (c1 != c2) return false;
             if (c1 == '\0') return true;
         }
+    } else {
+        return detail::compare<
+            bool, detail::OperationType::STRCASE, true
+        >((const unsigned char*)x1, (const unsigned char*)x2);
     }
-    return detail::compare<
-        bool, detail::OperationType::STRCASE, true
-    >((const unsigned char*)x1, (const unsigned char*)x2);
 }
 
 constexpr bool strncaseeq(
@@ -245,10 +241,11 @@ constexpr bool strncaseeq(
             if (c1 == '\0') return true;
         }
         return true;
+    } else {
+        return detail::compare<
+            bool, detail::OperationType::STRCASE, false
+        >((const unsigned char*)x1, (const unsigned char*)x2, length);
     }
-    return detail::compare<
-        bool, detail::OperationType::STRCASE, false
-    >((const unsigned char*)x1, (const unsigned char*)x2, length);
 }
 
 constexpr size_t strlen(const char* const string) noexcept {
@@ -256,6 +253,7 @@ constexpr size_t strlen(const char* const string) noexcept {
         size_t i = 0;
         while (string[i] != '\0') ++i;
         return i;
+    } else {
     }
 }
 
@@ -266,6 +264,7 @@ noexcept {
         size_t i = 0;
         while (i < length && string[i] != '\0') ++i;
         return i;
+    } else {
     }
 }
 
@@ -277,13 +276,14 @@ constexpr void strncpy(
             dest[i] = src[i];
             if (src[i] == '\0') return;
         }
+    } else {
     }
 }
 
 template <typename T>
 constexpr T stoi(const char* string, bool& overflow)
 noexcept {
-    return detail::stoi_base<T, 10, true>(
+    return detail::stoi<T, 10, true>(
         string, 0, overflow
     );
 }
@@ -292,7 +292,7 @@ template <typename T>
 constexpr T stoi(
     const char* string, const char*& after_ptr, bool& overflow
 ) noexcept {
-    return detail::stoi_base<T, 10, true>(
+    return detail::stoi<T, 10, true>(
         after_ptr = string, 0, overflow
     );
 }
@@ -301,7 +301,7 @@ template <typename T>
 constexpr T stoi(
     const char* string, size_t length, bool& overflow
 ) noexcept {
-    return detail::stoi_base<T, 10, false>(
+    return detail::stoi<T, 10, false>(
         string, length, overflow
     );
 }
@@ -310,7 +310,7 @@ template <typename T>
 constexpr T stoi(
     const char* string, size_t length, const char*& after_ptr, bool& overflow
 ) noexcept {
-    return detail::stoi_base<T, 10, false>(
+    return detail::stoi<T, 10, false>(
         after_ptr = string, length, overflow
     );
 }
@@ -319,7 +319,7 @@ template <typename T>
 constexpr T hextoi(
     const char* string, bool& overflow
 ) noexcept {
-    return detail::stoi_base<T, 16, true>(
+    return detail::stoi<T, 16, true>(
         string, 0, overflow
     );
 }
@@ -328,7 +328,7 @@ template <typename T>
 constexpr T hextoi(
     const char* string, const char*& after_ptr, bool& overflow
 ) noexcept {
-    return detail::stoi_base<T, 16, true>(
+    return detail::stoi<T, 16, true>(
         after_ptr = string, 0, overflow
     );
 }
@@ -337,7 +337,7 @@ template <typename T>
 constexpr T hextoi(
     const char* string, size_t length, bool& overflow
 ) noexcept {
-    return detail::stoi_base<T, 16, false>(
+    return detail::stoi<T, 16, false>(
         string, length, overflow
     );
 }
@@ -346,87 +346,9 @@ template <typename T>
 constexpr T hextoi(
     const char* string, size_t length, const char*& after_ptr, bool& overflow
 ) noexcept {
-    return detail::stoi_base<T, 16, false>(
+    return detail::stoi<T, 16, false>(
         after_ptr = string, length, overflow
     );
 }
-
-namespace detail {
-
-template <typename T, uint32_t Base, bool IgnoreLength>
-constexpr T stoi_base(
-    const char*& string, [[maybe_unused]] size_t length, bool& overflow
-) noexcept {
-    /* Check for integer */
-    static_assert(
-        std::is_integral_v<T> && !std::is_same_v<T, bool>,
-        "<T> must be an integer type other than bool"
-    );
-    static_assert(Base == 10 || Base == 16, "Unsupported base");
-
-    /* Get the limit */
-    using unsigned_t = std::make_unsigned_t<T>;
-    constexpr static unsigned_t max =
-        (unsigned_t)std::numeric_limits<T>::max();
-    unsigned_t limit = max;
-
-    /* For the signed type */
-    [[maybe_unused]] bool negative;
-    if constexpr (std::is_signed_v<T>) {
-        if constexpr (!IgnoreLength)
-            if (length == 0) return 0;
-        if (*string == '-') {
-            if constexpr (!IgnoreLength) --length;
-            ++string; ++limit; negative = true;
-        } else negative = false;
-    }
-
-    /* Reset the overflow */
-    overflow = false;
-
-    /* Save the result here */
-    unsigned_t result = 0;
-
-    for (;; ++string) {
-        /* Check for length */
-        if constexpr (!IgnoreLength) {
-            if (length == 0) break;
-            --length;
-        }
-
-        /* Get the current char */
-        unsigned char c = (unsigned char)*string;
-
-        /* Check for the numberic value */
-        uint8_t digit;
-        if (c >= '0' && c <= '9') digit = c - '0';
-        else if constexpr (Base == 16) {
-            c |= 0x20u;
-            if (c >= 'a' && c <= 'f') digit = c - 'a' + 10;
-            else break;
-        } else break;
-
-        /* Check for the overflow */
-        if (result > (limit - digit) / Base) {
-            overflow = true;
-            break;
-        }
-
-        /* Update the result */
-        result = (result * Base) + digit;
-    }
-
-    /* If the value is negative */
-    if constexpr (std::is_signed_v<T>)
-        if (negative)
-            return overflow || result == limit ?
-                std::numeric_limits<T>::min() :
-                -(T)result;
-
-    /* Return the result */
-    return overflow ? max : (T)result;
-}
-
-}  // namespace detail
 
 } // namespace rune
