@@ -82,16 +82,17 @@ inline T* find_chr(
         /* Try to find the char in blocks using 64-512 bit registers
          * For 8-64 bytes per time */
         [[maybe_unused]] const unsigned char* result;
-        template for (constexpr size_t size : simd::sizes) {
+        template for (constexpr size_t reg_size : simd::sizes) {
             template for (constexpr size_t bits : simd::registers) {
-                if constexpr (bits >= size * 8) {
-                    if (find_chr_in_block<T, FindType, bits, size>(
+                if constexpr (bits >= reg_size * 8) {
+                    if (find_chr_in_block<T, FindType, bits, reg_size>(
                         string, c, room, result))
                         return result;
                     break;
                 }
             }
         }
+
         /* Scalar tail: the rest of the room (less than one register) */
         for (; room > 0; --room, ++string) {
             /* The needle (it can be the null-terminator as well) */
@@ -153,8 +154,7 @@ inline bool find_chr_in_block(
 
         /* The stop byte is the needle or the null-terminator.
            In the second case the needle is not in the string */
-        const unsigned char* const stop =
-            ptr + (size_t)mask.CountZeroesRight();
+        const unsigned char* const stop = ptr + mask.CountZeroesRight();
         if constexpr (FindType == OperationType::MEMORY)
             result = stop;
         else if constexpr (FindType == OperationType::STRING)

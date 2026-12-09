@@ -70,10 +70,10 @@ inline T compare(
 
         /* Compare blocks using 64-512 bit registers for 8-64 bytes per time */
         [[maybe_unused]] T result;
-        template for (constexpr size_t size : simd::sizes) {
+        template for (constexpr size_t reg_size : simd::sizes) {
             template for (constexpr size_t bits : simd::registers) {
-                if constexpr (bits >= size * 8) {
-                    if (compare_block<T, CompareType, bits, size>(
+                if constexpr (bits >= reg_size * 8) {
+                    if (compare_block<T, CompareType, bits, reg_size>(
                         x1, x2, room, result))
                         return result;
                     break;
@@ -175,7 +175,7 @@ inline bool compare_block(
             if constexpr (CompareType == OperationType::MEMORY) result = false;
             else {
                 /* The index of the difference */
-                const int32_t index = mask.CountOnesRight();
+                const uint32_t index = mask.CountOnesRight();
 
                 /* Set the result */
                 if constexpr (CompareType == OperationType::STRING)
@@ -186,7 +186,7 @@ inline bool compare_block(
             }
         } else if constexpr (std::is_same_v<T, int32_t>) {
             /* The index of the difference */
-            const int32_t index = mask.CountOnesRight();
+            const uint32_t index = mask.CountOnesRight();
 
             /* Set the result */
             if constexpr (CompareType == OperationType::MEMORY ||
