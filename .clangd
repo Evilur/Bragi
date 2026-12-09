@@ -5,12 +5,15 @@ CompileFlags:
   Compiler: g++
 Index:
   Background: Build
+  StandardLibrary: true
 Diagnostics:
   ClangTidy:
     Add:
       - '*'
     Remove:
+      - altera-struct-pack-align
       - altera-unroll-loops
+      - cert-dcl03-c
       - cppcoreguidelines-avoid-c-arrays
       - cppcoreguidelines-avoid-const-or-ref-data-members
       - cppcoreguidelines-avoid-do-while
@@ -18,7 +21,9 @@ Diagnostics:
       - cppcoreguidelines-avoid-magic-numbers
       - cppcoreguidelines-init-variables
       - cppcoreguidelines-init-variables
+      - cppcoreguidelines-owning-memory
       - cppcoreguidelines-pro-bounds-array-to-pointer-decay
+      - cppcoreguidelines-pro-bounds-constant-array-index
       - cppcoreguidelines-pro-bounds-pointer-arithmetic
       - cppcoreguidelines-pro-type-cstyle-cast
       - cppcoreguidelines-pro-type-vararg
@@ -34,6 +39,7 @@ Diagnostics:
       - hicpp-braces-around-statements
       - hicpp-member-init
       - hicpp-no-array-decay
+      - hicpp-static-assert
       - hicpp-uppercase-literal-suffix
       - hicpp-use-auto
       - hicpp-vararg
@@ -54,6 +60,7 @@ Diagnostics:
       - readability-function-cognitive-complexity
       - readability-identifier-length
       - readability-magic-numbers
+      - readability-redundant-access-specifiers
       - readability-suspicious-call-argument
       - readability-uppercase-literal-suffix
 Completion:
