@@ -1,11 +1,11 @@
 #pragma once
 
 #include "type/dynamic_array.h"
+#include "http/http_transport.h"
 #include "type/nullable.h"
 #include "type/string.h"
 #include "util/class_traits.h"
 #include "util/logger.h"
-#include "http/http_transport.h"
 
 /**
  * A simple representation of the http request
@@ -20,9 +20,11 @@ public:
     const String method;
     bool close_connection = true;
 
-    HttpRequest(const char* domain,
-                const char* path,
-                const char* method = "GET") noexcept;
+    HttpRequest(const char* request_domain,
+                const char* request_path,
+                const char* request_method = "GET") noexcept;
+
+    ~HttpRequest() noexcept = default;
 
     HttpRequest(const HttpRequest & other) = default;
     HttpRequest &operator=(const HttpRequest & other) = delete;
@@ -54,38 +56,40 @@ public:
 private:
     struct Header final {
         ALLOW_COPY_ALLOW_MOVE(Header);
-        Header(const char* name, const char* value) noexcept;
+        Header(const char* header_name, const char* header_value) noexcept;
+        ~Header() noexcept = default;
         String name;
         String value;
     };
 
     struct Cookie final {
         ALLOW_COPY_ALLOW_MOVE(Cookie);
-        Cookie(const char* key, const char* value) noexcept;
+        Cookie(const char* cookie_key, const char* cookie_value) noexcept;
+        ~Cookie() noexcept = default;
         String key;
         String value;
     };
 
-    DynamicArray<Header> _headers { 8 };
-    DynamicArray<Cookie> _cookies { 4 };
+    DynamicArray<Header> m_headers { 8 };
+    DynamicArray<Cookie> m_cookies { 4 };
 
-    Nullable<uint64_t> _content_length = nullptr;
+    Nullable<uint64_t> m_content_length = nullptr;
 
-    const String _path;
+    const String m_path;
 
     void SaveHeader(const char* name, const char* value) noexcept;
 };
 
-inline HttpRequest::HttpRequest(const char* const domain,
-                                const char* const path,
-                                const char* const method) noexcept
-    : domain(domain), _path(path), method(method) { }
+inline HttpRequest::HttpRequest(const char* const request_domain,
+                                const char* const request_path,
+                                const char* const request_method) noexcept
+    : domain(request_domain), method(request_method), m_path(request_path) { }
 
 inline HttpRequest&
 HttpRequest::SetHeaders(const char* const (* const headers)[2],
                         const size_t headers_num) {
     /* Create a new dynamic array to replace the old one */
-    _headers = DynamicArray<Header>(headers_num + 4);
+    m_headers = DynamicArray<Header>(headers_num + 4);
 
     /* Drop special headers to their default values */
     close_connection = true;
@@ -126,7 +130,7 @@ HttpRequest::SetCookies(const char* const (* const cookies)[2],
     }
 
     /* Replace the old cookies array with a new one */
-    _cookies = move(new_cookies);
+    m_cookies = move(new_cookies);
 
     /* Return the reference to themselve */
     return *this;
@@ -143,27 +147,27 @@ inline HttpRequest& HttpRequest::AddCookie(const char* const key,
     assert(value == nullptr || strpbrk(value, "\r\n;") == nullptr);
 
     /* Save the cookie */
-    _cookies.Push({ key, value });
+    m_cookies.Push({ key, value });
     return *this;
 }
 
 inline HttpRequest& HttpRequest::SetContentLength(const uint64_t length)
-noexcept { _content_length = length; return *this; }
+noexcept { m_content_length = length; return *this; }
 
 inline uint64_t HttpRequest::ContentLength() const
 noexcept {
-    assert(_content_length != nullptr);
-    return *_content_length;
+    assert(m_content_length != nullptr);
+    return *m_content_length;
 }
 
 inline bool HttpRequest::IsChunkedEncoding() const
-noexcept { return _content_length == nullptr; }
+noexcept { return m_content_length == nullptr; }
 
 inline void HttpRequest::SendHttp11Headers(HttpTransport& transport) {
     /* Send the request line */
     transport.RawWrite(method);
     transport.RawWrite(' ');
-    transport.RawWrite(_path);
+    transport.RawWrite(m_path);
     transport.RawWrite(' ');
     transport.RawWrite("HTTP/1.1\r\n");
 
@@ -173,11 +177,11 @@ inline void HttpRequest::SendHttp11Headers(HttpTransport& transport) {
     transport.RawWrite("\r\n");
 
     /* Set the 'Content-Length' or 'Transfer-Encoding' header */
-    if (_content_length == nullptr)
+    if (m_content_length == nullptr)
         transport.RawWrite("Transfer-Encoding: Chunked\r\n");
     else {
         transport.RawWrite("Content-Length: ");
-        transport.RawWrite(String::Format("%llu", *_content_length));
+        transport.RawWrite(String::Format("%lu", *m_content_length));
         transport.RawWrite("\r\n");
     }
 
@@ -189,19 +193,19 @@ inline void HttpRequest::SendHttp11Headers(HttpTransport& transport) {
         transport.RawWrite("Keep-Alive\r\n");
 
     /* Send cookies */
-    if (!_cookies.IsEmpty()) {
+    if (!m_cookies.IsEmpty()) {
         /* Send the cookie header name */
         transport.RawWrite("Cookie: ");
 
         /* Send all the cookies */
-        for (size_t i = 0; i < _cookies.Size();) {
-            Cookie& cookie = _cookies[i];
+        for (size_t i = 0; i < m_cookies.Size();) {
+            Cookie& cookie = m_cookies[i];
             transport.RawWrite(cookie.key);
             transport.RawWrite('=');
             transport.RawWrite(cookie.value);
 
             /* Send the delimeter */
-            if (++i < _cookies.Size()) transport.RawWrite("; ");
+            if (++i < m_cookies.Size()) transport.RawWrite("; ");
         }
 
         /* Send the EOF sequence */
@@ -209,9 +213,9 @@ inline void HttpRequest::SendHttp11Headers(HttpTransport& transport) {
     }
 
     /* Send the other headers */
-    if (!_headers.IsEmpty()) {
-        for (size_t i = 0; i < _headers.Size(); ++i) {
-            Header& header = _headers[i];
+    if (!m_headers.IsEmpty()) {
+        for (size_t i = 0; i < m_headers.Size(); ++i) {
+            Header& header = m_headers[i];
             transport.RawWrite(header.name);
             transport.RawWrite(": ");
             transport.RawWrite(header.value);
@@ -226,19 +230,19 @@ inline void HttpRequest::SendHttp11Headers(HttpTransport& transport) {
     transport.RawWrite("\r\n");
 }
 
-inline HttpRequest::Header::Header(const char* const name,
-                                   const char* const value) noexcept
-    : name(name), value(value) {
+inline HttpRequest::Header::Header(const char* const header_name,
+                                   const char* const header_value) noexcept
+    : name(header_name), value(header_value) {
     /* Cast the header to the lower case */
     this->name.ToLower();
 }
 
-inline HttpRequest::Cookie::Cookie(const char* const key,
-                                   const char* const value) noexcept
-    : key(key), value(value) { }
+inline HttpRequest::Cookie::Cookie(const char* const cookie_key,
+                                   const char* const cookie_value) noexcept
+    : key(cookie_key), value(cookie_value) { }
 
 inline void HttpRequest::ResetContentLength()
-noexcept { _content_length = nullptr; }
+noexcept { m_content_length = nullptr; }
 
 inline void HttpRequest::SaveHeader(const char* const name,
                                     const char* const value) noexcept {
@@ -259,5 +263,5 @@ inline void HttpRequest::SaveHeader(const char* const name,
 
     /* If there is not a special header
      * Push the header to the array */
-    _headers.Push(move(header));
+    m_headers.Push(move(header));
 }

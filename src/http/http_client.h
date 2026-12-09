@@ -1,12 +1,12 @@
 #pragma once
 
 #include "type/nullable.h"
-#include "type/uniq_ptr.h"
-#include "util/class_traits.h"
 #include "http/dns.h"
 #include "http/http_request.h"
 #include "http/http_response.h"
 #include "http/http_transport.h"
+#include "type/uniq_ptr.h"
+#include "util/class_traits.h"
 
 #include <cstdint>
 
@@ -22,7 +22,7 @@ public:
                const char* path,
                const char* method = "GET");
 
-    HttpClient(const HttpRequest& request);
+    explicit HttpClient(const HttpRequest& request);
 
     virtual ~HttpClient() noexcept = default;
 

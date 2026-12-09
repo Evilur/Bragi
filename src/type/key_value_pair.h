@@ -1,8 +1,8 @@
 #pragma once
 
 #include "util/class_traits.h"
-#include "util/move.h"
 #include "util/access_traits.h"
+#include "util/move.h"
 
 /**
  * A simple key->value pair representation
@@ -16,6 +16,8 @@ public:
     constexpr KeyValuePair(const TKey& key, const TValue& value) noexcept;
 
     constexpr KeyValuePair(TKey&& key, TValue&& value) noexcept;
+
+    constexpr ~KeyValuePair() noexcept = default;
 
     [[nodiscard]]
     constexpr const access_t<TKey> Key() const noexcept;

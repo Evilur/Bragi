@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cstdint>
+#include <cstddef>
 #include <type_traits>
 
 /**
@@ -54,11 +54,11 @@ public:
     requires (!std::is_array_v<T>);
 
     [[nodiscard]]
-    BaseT& operator[](uint64_t index) noexcept
+    BaseT& operator[](size_t index) noexcept
     requires (std::is_array_v<T>);
 
     [[nodiscard]]
-    const BaseT& operator[](uint64_t index) const noexcept
+    const BaseT& operator[](size_t index) const noexcept
     requires (std::is_array_v<T>);
 
 private:
@@ -139,10 +139,10 @@ requires (!std::is_array_v<T>) { return _ptr; }
 
 template <typename T>
 inline UniqPtr<T>::BaseT&
-UniqPtr<T>::operator[](const uint64_t index) noexcept
+UniqPtr<T>::operator[](const size_t index) noexcept
 requires (std::is_array_v<T>) { return _ptr[index]; }
 
 template <typename T>
 inline const UniqPtr<T>::BaseT&
-UniqPtr<T>::operator[](const uint64_t index) const noexcept
+UniqPtr<T>::operator[](const size_t index) const noexcept
 requires (std::is_array_v<T>) { return _ptr[index]; }

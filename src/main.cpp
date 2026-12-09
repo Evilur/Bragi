@@ -30,11 +30,11 @@ int main() {
         INFO_LOG("Content-Length: %lu", *content_length);
 
     char penis[2048];
-    const uint32_t sz = client.Read(penis, sizeof(penis));
+    const size_t sz = client.Read(penis, sizeof(penis));
     INFO_LOG("Read %u bytes from the client", sz);
-    fwrite("\033[0m", 1, sizeof("\033[0m") - 1, stdout);
-    fwrite(penis, 1, sz, stdout);
-    fflush(stdout);
+    (void)fwrite("\033[0m", 1, sizeof("\033[0m") - 1, stdout);
+    (void)fwrite(penis, 1, sz, stdout);
+    (void)fflush(stdout);
 
     return 0;
 

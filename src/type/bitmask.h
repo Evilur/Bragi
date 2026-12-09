@@ -3,6 +3,7 @@
 #include "util/class_traits.h"
 
 #include <bit>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <type_traits>
@@ -28,6 +29,8 @@ public:
     constexpr Bitmask() noexcept = default;
     constexpr Bitmask(T mask) noexcept;
 
+    constexpr ~Bitmask() noexcept = default;
+
     [[nodiscard]]
     constexpr T Value() const noexcept;
 
@@ -44,16 +47,16 @@ public:
     constexpr bool Get(uint8_t index) const noexcept;
 
     [[nodiscard]]
-    constexpr uint32_t CountOnesLeft() const noexcept;
+    constexpr size_t CountOnesLeft() const noexcept;
 
     [[nodiscard]]
-    constexpr uint32_t CountOnesRight() const noexcept;
+    constexpr size_t CountOnesRight() const noexcept;
 
     [[nodiscard]]
-    constexpr uint32_t CountZeroesLeft() const noexcept;
+    constexpr size_t CountZeroesLeft() const noexcept;
 
     [[nodiscard]]
-    constexpr uint32_t CountZeroesRight() const noexcept;
+    constexpr size_t CountZeroesRight() const noexcept;
 
     constexpr void Set(uint8_t index) noexcept;
 
@@ -100,77 +103,77 @@ private:
 };
 
 template <typename T>
-inline constexpr Bitmask<T>::Bitmask(const T mask) noexcept : _mask(mask) { }
+constexpr Bitmask<T>::Bitmask(const T mask) noexcept : _mask(mask) { }
 
 template <typename T>
-inline constexpr T Bitmask<T>::Value() const noexcept { return _mask; }
+constexpr T Bitmask<T>::Value() const noexcept { return _mask; }
 
 template <typename T>
-inline constexpr bool Bitmask<T>::Any() const noexcept { return _mask > 0u; }
+constexpr bool Bitmask<T>::Any() const noexcept { return _mask > 0u; }
 
 template <typename T>
-inline constexpr bool Bitmask<T>::All() const
+constexpr bool Bitmask<T>::All() const
 noexcept { return _mask == std::numeric_limits<T>::max(); }
 
 template <typename T>
-inline constexpr bool Bitmask<T>::None() const noexcept { return _mask == 0u; }
+constexpr bool Bitmask<T>::None() const noexcept { return _mask == 0u; }
 
 template <typename T>
-inline constexpr bool Bitmask<T>::Get(const uint8_t index) const
+constexpr bool Bitmask<T>::Get(const uint8_t index) const
 noexcept { return (_mask & (1u << index)) > 0; }
 
 template <typename T>
-inline constexpr uint32_t Bitmask<T>::CountOnesLeft() const
-noexcept { return (uint32_t)std::countl_one(_mask); }
+constexpr size_t Bitmask<T>::CountOnesLeft() const
+noexcept { return (size_t)std::countl_one(_mask); }
 
 template <typename T>
-inline constexpr uint32_t Bitmask<T>::CountOnesRight() const
-noexcept { return (uint32_t)std::countr_one(_mask); }
+constexpr size_t Bitmask<T>::CountOnesRight() const
+noexcept { return (size_t)std::countr_one(_mask); }
 
 template <typename T>
-inline constexpr uint32_t Bitmask<T>::CountZeroesLeft() const
-noexcept { return (uint32_t)std::countl_zero(_mask); }
+constexpr size_t Bitmask<T>::CountZeroesLeft() const
+noexcept { return (size_t)std::countl_zero(_mask); }
 
 template <typename T>
-inline constexpr uint32_t Bitmask<T>::CountZeroesRight() const
-noexcept { return (uint32_t)std::countr_zero(_mask); }
+constexpr size_t Bitmask<T>::CountZeroesRight() const
+noexcept { return (size_t)std::countr_zero(_mask); }
 
 template <typename T>
-inline constexpr void Bitmask<T>::Set(const uint8_t index)
+constexpr void Bitmask<T>::Set(const uint8_t index)
 noexcept { _mask |= (1u << index); }
 
 template <typename T>
-inline constexpr void Bitmask<T>::Flip(const uint8_t index)
+constexpr void Bitmask<T>::Flip(const uint8_t index)
 noexcept { _mask ^= (1u << index); }
 
 template <typename T>
-inline constexpr void Bitmask<T>::Flip()
+constexpr void Bitmask<T>::Flip()
 noexcept { _mask = ~_mask ; }
 
 template <typename T>
-inline constexpr void Bitmask<T>::Clear()
+constexpr void Bitmask<T>::Clear()
 noexcept { _mask = 0u; }
 
 template <typename T>
-inline constexpr bool Bitmask<T>::Contains(const Bitmask other) const
+constexpr bool Bitmask<T>::Contains(const Bitmask other) const
 noexcept { return (_mask & other._mask) == other._mask; }
 
 template <typename T>
-inline constexpr bool Bitmask<T>::Intersects(const Bitmask other) const
+constexpr bool Bitmask<T>::Intersects(const Bitmask other) const
 noexcept { return (_mask & other._mask) != 0; }
 
 template <typename T>
-inline constexpr Bitmask<T>&
+constexpr Bitmask<T>&
 Bitmask<T>::operator|=(const Bitmask other)
 noexcept { _mask |= other._mask; return *this; }
 
 template <typename T>
-inline constexpr Bitmask<T>&
+constexpr Bitmask<T>&
 Bitmask<T>::operator&=(const Bitmask other)
 noexcept { _mask &= other._mask; return *this; }
 
 template <typename T>
-inline constexpr Bitmask<T>&
+constexpr Bitmask<T>&
 Bitmask<T>::operator^=(const Bitmask other)
 noexcept { _mask ^= other._mask; return *this; }
 

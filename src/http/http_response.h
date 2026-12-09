@@ -1,10 +1,10 @@
 #pragma once
 
 #include "reflection/enum.h"
+#include "http/http_transport.h"
 #include "type/nullable.h"
 #include "type/radix_tree.h"
 #include "util/class_traits.h"
-#include "http/http_transport.h"
 
 #include <cstdint>
 #include <cstring>
@@ -18,6 +18,8 @@ public:
     PREVENT_COPY_ALLOW_MOVE(HttpResponse);
 
     HttpResponse() noexcept = default;
+
+    ~HttpResponse() noexcept = default;
 
     [[nodiscard]]
     bool IsValid() const noexcept;
@@ -51,13 +53,13 @@ private:
         INVALID
     };
 
-    bool _is_valid = false;
-    uint16_t _status_code = 0;
+    bool m_is_valid = false;
+    uint16_t m_status_code = 0;
 
-    Nullable<uint64_t> _content_length = nullptr;
-    bool _is_chunked_encoding = false;
+    Nullable<uint64_t> m_content_length = nullptr;
+    bool m_is_chunked_encoding = false;
 
-    bool _is_connection_close = false;
+    bool m_is_connection_close = false;
 
     [[nodiscard]]
     ParseResult ReadHttp11ResponseLine(
@@ -70,17 +72,20 @@ private:
     ) noexcept;
 
     [[nodiscard]]
-    ParseResult ReadHttp11LongHeader(
-        const char*& buffer, const char* buffer_end, bool& readingLongHeader
-    ) noexcept;
-
-    [[nodiscard]]
     ParseResult HandleHeaderValue(
         Header header, const char*& buffer,
         const char* buffer_end, bool& readingLongHeader
     ) noexcept;
 
-private:
+
+private: // static
+    static const RadixTree<Header> m_headers;
+
+    [[nodiscard]]
+    static ParseResult ReadHttp11LongHeader(
+        const char*& buffer, const char* buffer_end, bool& readingLongHeader
+    ) noexcept;
+
     [[nodiscard]]
     static char LazyValidateHeader(const char*& buffer) noexcept;
 
@@ -105,27 +110,25 @@ private:
 
     template <size_t N>
     [[nodiscard]]
-    static constexpr auto HeadersToLower(
+    static consteval const KeyValuePair<const char*, Header> (&HeadersToLower(
         KeyValuePair<const char*, Header> (&&entries)[N],
         String (&&scratches)[N] = { }
-    ) noexcept -> const KeyValuePair<const char*, Header> (&)[N];
-
-    static const RadixTree<Header> _headers;
+    )noexcept)[N];
 };
 
-inline bool HttpResponse::IsValid() const noexcept { return _is_valid; }
+inline bool HttpResponse::IsValid() const noexcept { return m_is_valid; }
 
 inline uint16_t HttpResponse::StatusCode() const
-noexcept { return _status_code; }
+noexcept { return m_status_code; }
 
 inline bool HttpResponse::IsChunkedEncoding() const
-noexcept { return _is_chunked_encoding; }
+noexcept { return m_is_chunked_encoding; }
 
 inline const Nullable<uint64_t>& HttpResponse::ContentLength() const
-noexcept { return _content_length; }
+noexcept { return m_content_length; }
 
 inline bool HttpResponse::IsConnectionClose() const
-noexcept { return _is_connection_close; }
+noexcept { return m_is_connection_close; }
 
 inline void HttpResponse::ReadHttp11Headers(
     HttpTransport& transport, const String& method
@@ -160,11 +163,14 @@ inline void HttpResponse::ReadHttp11Headers(
         /* Read the response line */
         if (readingResponseLine) {
             result = ReadHttp11ResponseLine(buffer, buffer_end);
+#           pragma GCC diagnostic push
+#           pragma GCC diagnostic ignored "-Wswitch-enum"
             switch (result) {
                 case VALID: readingResponseLine = false; break;
                 case NEED_MORE: goto consume;
                 case INVALID: default: return;
             }
+#           pragma GCC diagnostic pop
         }
 
         /* While we have what to read, read it (headers) */
@@ -175,15 +181,18 @@ inline void HttpResponse::ReadHttp11Headers(
 
         /* Consume the handled data from the buffer */
     consume:
-        const size_t handled = peeked - (buffer_end - buffer);
+        const size_t handled = peeked - size_t(buffer_end - buffer);
         transport.Consume(handled);
 
         /* Check the result */
+#       pragma GCC diagnostic push
+#       pragma GCC diagnostic ignored "-Wswitch-enum"
         switch (result) {
-            case HEADERS_END: _is_valid = true; goto validate;
+            case HEADERS_END: m_is_valid = true; goto validate;
             case INVALID: return;
             default: break;
         }
+#       pragma GCC diagnostic pop
 
         /* If we've NOT handled any bytes, and the buffer is full */
         if (handled == 0 && peeked == HttpTransport::PEEK_MAX) return;
@@ -191,13 +200,13 @@ inline void HttpResponse::ReadHttp11Headers(
 
     /* Handle the status code and validate the content length */
 validate:
-    if (method == "HEAD"    ||
-        method == "CONNECT" &&
-        _status_code >= 200 && _status_code < 300 ||
-        _status_code >= 100 && _status_code < 200 ||
-        _status_code == 204 || _status_code == 304) {
-        _content_length = (uint64_t)0;
-        _is_chunked_encoding = false;
+    if (method == "HEAD"     ||
+       (method == "CONNECT"  && m_status_code >= 200 && m_status_code < 300) ||
+       (m_status_code >= 100 && m_status_code < 200) ||
+        m_status_code == 204 ||
+        m_status_code == 304) {
+        m_content_length = 0ul;
+        m_is_chunked_encoding = false;
     }
 }
 
@@ -208,7 +217,8 @@ inline HttpResponse::ParseResult HttpResponse::ReadHttp11ResponseLine(
     constexpr static const char http_first_bytes[] = "HTTP/1.";
 
     /* Check the min response line size */
-    if (buffer_end - buffer < sizeof(http_first_bytes) - 1 + 2 + 3 + 2)
+    if (size_t(buffer_end - buffer) <
+        sizeof(http_first_bytes) - 1 + 2 + 3 + 2) // -'\0' +"1 " +"200" +"\r\n"
         return NEED_MORE;
 
     /* Create a buffer pointer */
@@ -233,15 +243,15 @@ inline HttpResponse::ParseResult HttpResponse::ReadHttp11ResponseLine(
     /* Read the response status code */
     const char* after_status_code;
     bool status_code_overflow;
-    _status_code = rune::stoi<uint16_t>(
+    m_status_code = rune::stoi<uint16_t>(
         buffer_ptr, size_t(buffer_end - buffer_ptr),
         after_status_code, status_code_overflow
     );
 
     /* Check for the status code */
     if (status_code_overflow || after_status_code - buffer_ptr != 3 ||
-        _status_code < 100 || _status_code > 599) {
-        _status_code = 0;
+        m_status_code < 100 || m_status_code > 599) {
+        m_status_code = 0;
         return INVALID;
     }
 
@@ -253,7 +263,7 @@ inline HttpResponse::ParseResult HttpResponse::ReadHttp11ResponseLine(
         if (buffer_ptr[0] == '\r' && buffer_ptr[1] == '\n') {
             buffer = buffer_ptr + 2; return VALID;
         }
-        else return INVALID;
+        return INVALID;
     }
 
     /* Read and check the rest of the response line */
@@ -268,7 +278,7 @@ inline HttpResponse::ParseResult HttpResponse::ReadHttp11ResponseLine(
             }
 
             /* If there is only \r char, return INVALID */
-            else return INVALID;
+            return INVALID;
         }
 
         /* Check for the acceptable chars */
@@ -298,7 +308,7 @@ inline HttpResponse::ParseResult HttpResponse::ReadHttp11ResponseHeader(
 
     /* Try to read the header */
     const Header* const header =
-        _headers.Get<LazyValidateHeader>(buffer, buffer_end - buffer);
+        m_headers.Get<LazyValidateHeader>(buffer, size_t(buffer_end - buffer));
 
     /* Create a buffer pointer */
     const char* buffer_ptr = buffer;
@@ -344,10 +354,6 @@ inline HttpResponse::ParseResult HttpResponse::ReadHttp11ResponseHeader(
     return result;
 }
 
-inline HttpResponse::ParseResult HttpResponse::ReadHttp11LongHeader(
-    const char*& buffer, const char* buffer_end, bool& readingLongHeader
-) noexcept { return SkipHeaderValue(buffer, buffer_end, readingLongHeader); }
-
 inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
     const Header header, const char*& buffer,
     const char* const buffer_end, bool& readingLongHeader
@@ -367,7 +373,7 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
             constexpr static const char keep_alive_value[] = "Keep-Alive";
 
             /* Get the buffer size */
-            const size_t buffer_size = buffer_end - buffer;
+            const size_t buffer_size = size_t(buffer_end - buffer);
 
             /* Check for the header value
              * If it starts with invalid bytes, return INVALID,
@@ -376,12 +382,12 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
              * If all is OK, go next */
             if (rune::strncaseeq(
                     buffer, close_value,
-                    rune::min(size_t(sizeof(close_value) - 1), buffer_size)
+                    rune::min(sizeof(close_value) - 1, buffer_size)
                 )) {
                 if (buffer_size < sizeof(close_value) - 1 + 2)
                     return NEED_MORE;
 
-                _is_connection_close = true;
+                m_is_connection_close = true;
                 buffer += sizeof(close_value) - 1;
             } else if (rune::strncaseeq(
                 buffer, keep_alive_value,
@@ -390,7 +396,7 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
                 if (buffer_size < sizeof(keep_alive_value) - 1 + 2)
                     return NEED_MORE;
 
-                _is_connection_close = false;
+                m_is_connection_close = false;
                 buffer += sizeof(keep_alive_value) - 1;
             } else return SkipHeaderValue(
                 buffer, buffer_end, readingLongHeader
@@ -404,8 +410,9 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
         case CONTENT_LENGTH: {
             const char* end_ptr;
             bool content_length_overflow;
-            _content_length = rune::stoi<uint64_t>(
-                buffer, buffer_end - buffer, end_ptr, content_length_overflow
+            m_content_length = rune::stoi<uint64_t>(
+                buffer, size_t(buffer_end - buffer),
+                end_ptr, content_length_overflow
             );
             if (content_length_overflow || end_ptr == buffer) return INVALID;
             buffer = end_ptr;
@@ -415,7 +422,7 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
             constexpr static const char chunked_value[] = "Chunked";
 
             /* Get the buffer size */
-            const size_t buffer_size = buffer_end - buffer;
+            const size_t buffer_size = size_t(buffer_end - buffer);
 
             /* Check for the header value
              * If it starts with invalid bytes, return INVALID,
@@ -429,7 +436,7 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
                 if (buffer_size < sizeof(chunked_value) - 1 + 2)
                     return NEED_MORE;
 
-                _is_chunked_encoding = true;
+                m_is_chunked_encoding = true;
                 buffer += sizeof(chunked_value) - 1;
                 break;
             }
@@ -452,6 +459,10 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
     buffer += 2;
     return VALID;
 }
+
+inline HttpResponse::ParseResult HttpResponse::ReadHttp11LongHeader(
+    const char*& buffer, const char* buffer_end, bool& readingLongHeader
+) noexcept { return SkipHeaderValue(buffer, buffer_end, readingLongHeader); }
 
 inline char HttpResponse::LazyValidateHeader(const char*& buffer)
 noexcept {
@@ -551,10 +562,11 @@ inline HttpResponse::ParseResult HttpResponse::SkipHeaderValue(
 }
 
 template <size_t N>
-inline constexpr auto HttpResponse::HeadersToLower(
+consteval const KeyValuePair<const char*, HttpResponse::Header> (&
+HttpResponse::HeadersToLower(
     KeyValuePair<const char*, Header> (&&entries)[N],
     String (&&scratches)[N]
-) noexcept -> const KeyValuePair<const char*, Header> (&)[N] {
+)noexcept)[N] {
     for (size_t i = 0; i < N; ++i) {
         /* Save the entry key to the scratches and cast to the lowercase */
         (scratches[i] = entries[i].Key()).ToLower();
@@ -567,7 +579,7 @@ inline constexpr auto HttpResponse::HeadersToLower(
     return entries;
 }
 
-inline constexpr RadixTree<HttpResponse::Header> HttpResponse::_headers {
+inline constexpr RadixTree<HttpResponse::Header> HttpResponse::m_headers {
     HeadersToLower({
         { "Connection"        , CONNECTION          },
         { "Content-Encoding"  , CONTENT_ENCODING    },

@@ -10,21 +10,21 @@ class String final {
 public:
     constexpr String() noexcept;
 
-    constexpr explicit String(size_t length);
+    constexpr explicit String(size_t length) noexcept;
 
     template <typename T,
         std::enable_if_t<std::is_same_v<T, const char*> ||
         std::is_same_v<T, char*>, int> = 0>
-    constexpr String(T string);
+    constexpr String(T string) noexcept;
 
     template <size_t N>
-    constexpr String(const char (&string)[N]);
+    constexpr String(const char (&string)[N]) noexcept;
 
-    constexpr String(const char* string, size_t length);
+    constexpr String(const char* string, size_t length) noexcept;
 
-    constexpr String(const String& other);
+    constexpr String(const String& other) noexcept;
 
-    constexpr String& operator=(const String& other);
+    constexpr String& operator=(const String& other) noexcept;
 
     constexpr String(String&& other) noexcept;
 
@@ -90,12 +90,12 @@ private:
 public:
     template<typename... Args>
     [[nodiscard]]
-    static String Format(const char* format, Args... args);
+    static String Format(const char* format, Args... args) noexcept;
 };
 
 constexpr String::String() noexcept : _string(nullptr), _length(0) { }
 
-constexpr String::String(const size_t length) :
+constexpr String::String(const size_t length) noexcept :
     _string(new char[length + 1]), _length(length) {
     _string[length] = '\0';
 }
@@ -104,27 +104,27 @@ template <typename T,
     std::enable_if_t<std::is_same_v<T, const char*> ||
     std::is_same_v<T, char*>, int>>
 constexpr String::String(const T string)
-    : String(string, string != nullptr ? rune::strlen(string) : 0) { }
+noexcept : String(string, string != nullptr ? rune::strlen(string) : 0) { }
 
 template <size_t N>
 constexpr String::String(const char (&string)[N])
-: String(string, N - 1) { }
+noexcept : String(string, N - 1) { }
 
 constexpr String::String(const char* string, const size_t length)
-    : String(length) {
+noexcept : String(length) {
     if (string == nullptr) return;
     rune::memcpy(_string, string, length);
     _string[_length] = '\0';
 }
 
-constexpr String::String(const String& other) :
-    _string(new char[other._length + 1]), _length(other._length) {
+constexpr String::String(const String& other)
+noexcept : _string(new char[other._length + 1]), _length(other._length) {
     /* Assign a new data */
     rune::memcpy(_string, other._string, other._length);
     _string[_length] = '\0';
 }
 
-constexpr String& String::operator=(const String& other) {
+constexpr String& String::operator=(const String& other) noexcept {
     /* Self-assignment check */
     if (this == &other) return *this;
 
@@ -248,7 +248,7 @@ constexpr const char* String::CStr() const noexcept { return _string; }
 template <typename... Args>
 inline String String::Format(
     const char* const format, Args... args
-) {
+) noexcept {
     String result(snprintf(nullptr, 0, format, args...));
     sprintf(result._string, format, args...);
     return result;

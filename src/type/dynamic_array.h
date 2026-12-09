@@ -13,23 +13,23 @@ template <typename T>
 class DynamicArray final {
 public:
     DynamicArray();
-    explicit DynamicArray(uint32_t capacity);
+    explicit DynamicArray(size_t capacity);
 
     DynamicArray(const DynamicArray & other);
     DynamicArray &operator=(const DynamicArray & other);
     DynamicArray(DynamicArray && other) noexcept;
     DynamicArray &operator=(DynamicArray && other) noexcept;
 
+    ~DynamicArray() noexcept;
+
     [[nodiscard]]
     operator T*() noexcept;
-
-    ~DynamicArray() noexcept;
 
     [[nodiscard]]
     T* Data() noexcept;
 
     [[nodiscard]]
-    uint32_t Size() const noexcept;
+    size_t Size() const noexcept;
 
     [[nodiscard]]
     bool IsEmpty() const noexcept;
@@ -38,13 +38,13 @@ public:
     void Push(T&& element);
 
     [[nodiscard]]
-    T& operator[](uint32_t index) noexcept;
+    T& operator[](size_t index) noexcept;
     [[nodiscard]]
-    const T& operator[](uint32_t index) const noexcept;
+    const T& operator[](size_t index) const noexcept;
 
 private:
-    uint32_t _capacity;
-    uint32_t _size = 0;
+    size_t _capacity;
+    size_t _size = 0;
     T* _array;
 
     void Release() noexcept;
@@ -57,7 +57,7 @@ inline DynamicArray<T>::DynamicArray()
     : DynamicArray(8) { }
 
 template <typename T>
-inline DynamicArray<T>::DynamicArray(const uint32_t capacity)
+inline DynamicArray<T>::DynamicArray(const size_t capacity)
     : _capacity(capacity),
     _array((T*)::operator new(sizeof(T) * capacity)) { }
 
@@ -84,7 +84,7 @@ inline DynamicArray<T>::DynamicArray(DynamicArray&& other) noexcept
     : _capacity(other._capacity),
     _size(other._size),
     _array(other._array) {
-    /* Null the other'uint32_t values */
+    /* Null the other'size_t values */
     other._capacity = 0;
     other._size = 0;
     other._array = nullptr;
@@ -104,7 +104,7 @@ DynamicArray<T>::operator=(DynamicArray&& other) noexcept {
     _size = other._size;
     _array = other._array;
 
-    /* Null the other'uint32_t values */
+    /* Null the other'size_t values */
     other._capacity = 0;
     other._size = 0;
     other._array = nullptr;
@@ -121,7 +121,7 @@ template <typename T>
 inline T* DynamicArray<T>::Data() noexcept { return _array; }
 
 template <typename T>
-inline uint32_t DynamicArray<T>::Size() const
+inline size_t DynamicArray<T>::Size() const
 noexcept { return _size; }
 
 template <typename T>
@@ -149,11 +149,11 @@ inline void DynamicArray<T>::Push(T&& element) {
 }
 
 template <typename T>
-inline T& DynamicArray<T>::operator[](const uint32_t index)
+inline T& DynamicArray<T>::operator[](const size_t index)
 noexcept { return _array[index]; }
 
 template <typename T>
-inline const T& DynamicArray<T>::operator[](const uint32_t index)
+inline const T& DynamicArray<T>::operator[](const size_t index)
 const noexcept { return _array[index]; }
 
 template <typename T>
@@ -168,7 +168,7 @@ inline void DynamicArray<T>::Release() noexcept {
 template <typename T>
 inline void DynamicArray<T>::Grow() {
     /* Calculate the new capacity */
-    const uint32_t new_capacity = _capacity < 1 ? 8 : _capacity * 2;
+    const size_t new_capacity = _capacity < 1 ? 8 : _capacity * 2;
 
     /* Create a new array with the new capacity, and update the capacity */
     T* new_array = (T*)::operator new(sizeof(T) * new_capacity);

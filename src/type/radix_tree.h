@@ -1,9 +1,9 @@
 #pragma once
 
 #include "type/queue.h"
-#include "util/class_traits.h"
 #include "type/key_value_pair.h"
 #include "type/string.h"
+#include "util/class_traits.h"
 
 #include <cassert>
 #include <cstdint>
@@ -26,8 +26,8 @@ private:
 public:
     PREVENT_COPY_ALLOW_MOVE(RadixTree);
 
-    template <uint32_t N>
-    consteval RadixTree(
+    template <size_t N>
+    consteval explicit RadixTree(
         const KeyValuePair<const char*, T> (&entries)[N]
     ) noexcept;
 
@@ -39,15 +39,15 @@ public:
 
     template <NextCharFunc NextChar = NextChar>
     [[nodiscard]]
-    constexpr const T* Get(const char* key, uint32_t len) const noexcept;
+    constexpr const T* Get(const char* key, size_t len) const noexcept;
 
 private:
     struct Node {
         const char* label = nullptr;
-        uint32_t first_child = 0;
+        size_t first_child = 0;
         uint16_t childs_num = 0;
         bool is_terminal = false;
-        uint32_t value_index = 0;
+        size_t value_index = 0;
     };
 
     const T* _values;
@@ -55,12 +55,12 @@ private:
 };
 
 template <typename T>
-inline constexpr char RadixTree<T>::NextChar(const char*& key)
+constexpr char RadixTree<T>::NextChar(const char*& key)
 noexcept { return *key++; }
 
 template <typename T>
-template <uint32_t N>
-inline consteval RadixTree<T>::RadixTree(
+template <size_t N>
+consteval RadixTree<T>::RadixTree(
     const KeyValuePair<const char*, T> (&entries)[N]
 ) noexcept {
     static_assert(N > 0, "RadixTrie must contain at least one entry");
@@ -77,12 +77,12 @@ inline consteval RadixTree<T>::RadixTree(
      * become contiguous, so every subtree is a range [lo, hi).
      * Invariant: keys[0..i) and _values[0..i) are sorted,
      * and a key and its value always share the same index */
-    for (uint32_t i = 0; i < N; ++i) {
+    for (size_t i = 0; i < N; ++i) {
         /* The pair to insert */
         const char* const key = entries[i].Key();
 
         /* Shift every greater key one slot to the right */
-        uint32_t j = i;
+        size_t j = i;
         while (j > 0 && rune::strcmp(keys[j - 1], key) > 0) {
             keys[j] = keys[j - 1];
             values[j] = values[j - 1];
@@ -99,14 +99,14 @@ inline consteval RadixTree<T>::RadixTree(
     /* An array to store the nodes to make
      * The static array from it in the future */
     Node nodes[2 * N] { };
-    uint32_t nodes_num = 1;
+    size_t nodes_num = 1;
 
     /* A node waiting to be built. Lives only during the construction */
     struct Task {
-        uint32_t node_index = 0;
-        uint32_t lo = 0;
-        uint32_t hi = 0;
-        uint32_t depth = 0;
+        size_t node_index = 0;
+        size_t lo = 0;
+        size_t hi = 0;
+        size_t depth = 0;
     };
 
     /* The queue of nodes to build. Capacity N is enough: queued nodes
@@ -123,9 +123,9 @@ inline consteval RadixTree<T>::RadixTree(
         Node& node = nodes[task.node_index];
 
         /* Get the values from the task */
-        uint32_t lo = task.lo;
-        const uint32_t hi = task.hi;
-        const uint32_t depth = task.depth;
+        size_t lo = task.lo;
+        const size_t hi = task.hi;
+        const size_t depth = task.depth;
 
         /* --- Terminal check --- */
 
@@ -149,14 +149,14 @@ inline consteval RadixTree<T>::RadixTree(
         /* All the children are created in the loop below without nested
          * processing, so they are contiguous in _nodes */
         node.first_child = nodes_num;
-        uint32_t groups = 0;
+        size_t groups = 0;
 
         /* One iteration = one group of keys = one child */
         while (lo < hi) {
             /* Find the end of the group: keys with the same char
              * at position d. The keys are sorted, so the group is
              * the contiguous range [l, end) */
-            uint32_t end = lo + 1;
+            size_t end = lo + 1;
             while (end < hi && keys[end][depth] == keys[lo][depth]) ++end;
 
             /* Compute the label: the common prefix of the group.
@@ -165,7 +165,7 @@ inline consteval RadixTree<T>::RadixTree(
              * of the group, so the length is at least 1 */
             const char* const string1 = keys[lo] + depth;
             const char* const string2 = keys[end - 1] + depth;
-            uint32_t len = 1;
+            size_t len = 1;
             while (string1[len] != '\0' && string1[len] == string2[len]) ++len;
 
             /* Create the child with its label. Its own subtree is deferred:
@@ -194,7 +194,7 @@ inline consteval RadixTree<T>::RadixTree(
 
 template <typename T>
 template <RadixTree<T>::NextCharFunc FNextChar>
-inline constexpr const T* RadixTree<T>::Get(const char* key) const noexcept {
+constexpr const T* RadixTree<T>::Get(const char* key) const noexcept {
     /* A null key can never match anything */
     assert(key != nullptr && "nullptr key can't match anything");
 
@@ -221,10 +221,10 @@ inline constexpr const T* RadixTree<T>::Get(const char* key) const noexcept {
         const unsigned char chr = (unsigned char)key_chr;
         const Node* next = nullptr;
 
-        uint32_t left = 0;
-        uint32_t right = node->childs_num;
+        size_t left = 0;
+        size_t right = node->childs_num;
         while (left < right) {
-            const uint32_t mid = left + (right - left) / 2;
+            const size_t mid = left + (right - left) / 2;
             const unsigned char mid_chr = (unsigned char)*children[mid].label;
 
             /* Found the child that starts with the current char */
@@ -263,8 +263,8 @@ inline constexpr const T* RadixTree<T>::Get(const char* key) const noexcept {
 
 template <typename T>
 template <RadixTree<T>::NextCharFunc FNextChar>
-inline constexpr const T* RadixTree<T>::Get(
-    const char* key, uint32_t len
+constexpr const T* RadixTree<T>::Get(
+    const char* key, size_t len
 ) const noexcept {
     assert(key != nullptr && "nullptr key can't match anything");
 
@@ -283,11 +283,11 @@ inline constexpr const T* RadixTree<T>::Get(
         const unsigned char chr = (unsigned char)key_chr;
         const Node* next = nullptr;
 
-        uint32_t left = 0;
-        uint32_t right = node->childs_num;
+        size_t left = 0;
+        size_t right = node->childs_num;
 
         while (left < right) {
-            const uint32_t mid = left + (right - left) / 2;
+            const size_t mid = left + (right - left) / 2;
             const unsigned char mid_chr =
                 (unsigned char)*children[mid].label;
 
