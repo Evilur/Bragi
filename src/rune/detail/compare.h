@@ -20,7 +20,7 @@ T compare(
 template <typename T, OperationType CompareType, size_t Bits, size_t Size>
 requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
 [[nodiscard]]
-bool find_block_diff(
+bool compare_block(
     const unsigned char*& x1, const unsigned char*& x2,
     size_t& room, T& result
 ) noexcept;
@@ -73,7 +73,7 @@ inline T compare(
         template for (constexpr size_t size : simd::sizes) {
             template for (constexpr size_t bits : simd::registers) {
                 if constexpr (bits >= size * 8) {
-                    if (find_block_diff<T, CompareType, bits, size>(
+                    if (compare_block<T, CompareType, bits, size>(
                         x1, x2, room, result))
                         return result;
                     break;
@@ -126,7 +126,7 @@ inline T compare(
 
 template <typename T, OperationType CompareType, size_t Bits, size_t Size>
 requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
-inline bool find_block_diff(
+inline bool compare_block(
     const unsigned char*& x1, const unsigned char*& x2,
     size_t& room, T& result
 ) noexcept {

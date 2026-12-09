@@ -80,6 +80,11 @@ inline Simd<256>::regi_t Simd<256>::AndNot(
 ) noexcept { return _mm256_andnot_si256(x1, x2); }
 
 template <>
+inline Simd<256>::regi_t Simd<256>::Or(
+    const regi_t x1, const regi_t x2
+) noexcept { return _mm256_or_si256(x1, x2); }
+
+template <>
 inline Simd<256>::mask_t Simd<256>::MoveCharMask(regi_t reg)
 noexcept { return (mask_t)_mm256_movemask_epi8(reg); }
 

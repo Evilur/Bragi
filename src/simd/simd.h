@@ -53,6 +53,9 @@ public:
     static regi_t AndNot(regi_t x1, regi_t x2) noexcept;
 
     [[nodiscard]]
+    static regi_t Or(regi_t x1, regi_t x2) noexcept;
+
+    [[nodiscard]]
     static mask_t MoveCharMask(regi_t reg) noexcept;
 };
 

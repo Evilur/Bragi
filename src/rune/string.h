@@ -2,6 +2,7 @@
 
 #include "rune/char.h"
 #include "rune/detail/compare.h"
+#include "rune/detail/find.h"
 #include "rune/detail/stoi.h"
 
 #include <cstddef>
@@ -11,44 +12,64 @@
 namespace rune {
 
 [[nodiscard]]
-static constexpr int32_t strcmp(const char* x1, const char* x2) noexcept;
+constexpr int32_t strcmp(const char* x1, const char* x2) noexcept;
 
 [[nodiscard]]
-static constexpr int32_t strncmp(
+constexpr int32_t strncmp(
     const char* x1, const char* x2, size_t length
 ) noexcept;
 
 [[nodiscard]]
-static constexpr bool streq(const char* x1, const char* x2) noexcept;
+constexpr bool streq(const char* x1, const char* x2) noexcept;
 
 [[nodiscard]]
-static constexpr bool strneq(
+constexpr bool strneq(
     const char* x1, const char* x2, size_t length
 ) noexcept;
 
 [[nodiscard]]
-static constexpr int32_t strcasecmp(const char* x1, const char* x2) noexcept;
+constexpr int32_t strcasecmp(const char* x1, const char* x2) noexcept;
 
 [[nodiscard]]
-static constexpr int32_t strncasecmp(
+constexpr int32_t strncasecmp(
     const char* x1, const char* x2, size_t length
 ) noexcept;
 
 [[nodiscard]]
-static constexpr bool strcaseeq(
+constexpr bool strcaseeq(
     const char* x1, const char* x2
 ) noexcept;
 
 [[nodiscard]]
-static constexpr bool strncaseeq(
+constexpr bool strncaseeq(
     const char* x1, const char* x2, size_t length
 ) noexcept;
 
 [[nodiscard]]
-static constexpr size_t strlen(const char* string) noexcept;
+constexpr size_t strlen(const char* string) noexcept;
 
 [[nodiscard]]
-static constexpr size_t strnlen(const char* string, size_t length) noexcept;
+constexpr size_t strnlen(const char* string, size_t length) noexcept;
+
+template <typename T>
+requires (
+    std::is_same_v<T, const signed char> ||
+    std::is_same_v<T, signed char> ||
+    std::is_same_v<T, const unsigned char> ||
+    std::is_same_v<T, unsigned char>
+)
+[[nodiscard]]
+constexpr T* strchr(T* string, unsigned char c) noexcept;
+
+template <typename T>
+requires (
+    std::is_same_v<T, const signed char> ||
+    std::is_same_v<T, signed char> ||
+    std::is_same_v<T, const unsigned char> ||
+    std::is_same_v<T, unsigned char>
+)
+[[nodiscard]]
+constexpr T* strnchr(T* string, size_t size, unsigned char c) noexcept;
 
 static constexpr void strncpy(
     char* dest, const char* src, size_t length
@@ -248,11 +269,10 @@ constexpr bool strncaseeq(
     }
 }
 
-constexpr size_t strlen(const char* const string) noexcept {
+constexpr size_t strlen(const char* string) noexcept {
     if consteval {
-        size_t i = 0;
-        while (string[i] != '\0') ++i;
-        return i;
+        for (size_t i = 0;; ++i)
+            if (*string == '\0') return i;
     } else {
     }
 }
@@ -261,10 +281,50 @@ constexpr size_t strnlen(const char* const string, const size_t length)
 noexcept {
     if consteval {
         if (length == 0) return 0;
-        size_t i = 0;
-        while (i < length && string[i] != '\0') ++i;
-        return i;
+        for (size_t i = 0; i < length; ++i)
+            if (*string == '\0') return i;
+        return length;
     } else {
+    }
+}
+
+template <typename T>
+requires (
+    std::is_same_v<T, const signed char*> ||
+    std::is_same_v<T, signed char*> ||
+    std::is_same_v<T, const unsigned char*> ||
+    std::is_same_v<T, unsigned char*>
+)
+constexpr T* strchr(T* string, const char c) noexcept {
+    if consteval {
+        for (;; ++string) {
+            if (*string == c) return string;
+            if (*string == '\0') return nullptr;
+        }
+    } else {
+        return detail::find_chr<T, detail::OperationType::STRING, true>(
+            string, c
+        );
+    }
+}
+
+template <typename T>
+requires (
+    std::is_same_v<T, const signed char*> ||
+    std::is_same_v<T, signed char*> ||
+    std::is_same_v<T, const unsigned char*> ||
+    std::is_same_v<T, unsigned char*>
+)
+constexpr T* strnchr(T* string, size_t length, const char c) noexcept {
+    if consteval {
+        for (; length > 0; ++string, --length) {
+            if (*string == c) return string;
+            if (*string == '\0') return nullptr;
+        }
+    } else {
+        return detail::find_chr<T, detail::OperationType::STRING, false>(
+            string, c, length
+        );
     }
 }
 
