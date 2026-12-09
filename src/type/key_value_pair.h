@@ -2,7 +2,7 @@
 
 #include "util/class_traits.h"
 #include "util/access_traits.h"
-#include "util/move.h"
+#include "rune/move.h"
 
 /**
  * A simple key->value pair representation
@@ -41,7 +41,7 @@ constexpr inline KeyValuePair<TKey, TValue>::KeyValuePair(
 template <typename TKey, typename TValue>
 constexpr inline
 KeyValuePair<TKey, TValue>::KeyValuePair(TKey&& key, TValue&& value)
-noexcept : _key(move(key)), _value(move(value)) { }
+noexcept : _key(rune::move(key)), _value(rune::move(value)) { }
 
 template <typename TKey, typename TValue>
 constexpr inline

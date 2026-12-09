@@ -1,6 +1,6 @@
 #pragma once
 
-#include "util/move.h"
+#include "rune/move.h"
 
 #include <cstdint>
 #include <memory>
@@ -144,7 +144,7 @@ inline void DynamicArray<T>::Push(T&& element) {
     if (_size == _capacity) Grow();
 
     /* Push the element to the array and increase the size */
-    ::new (_array + _size) T(move(element));
+    ::new (_array + _size) T(rune::move(element));
     ++_size;
 }
 

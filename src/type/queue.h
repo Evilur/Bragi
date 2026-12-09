@@ -64,7 +64,7 @@ inline constexpr void Queue<T, N>::Push(T&& value) noexcept {
     assert(!IsFull() && "There is no free space in the queue to push");
 
     /* Set the new value */
-    _data[_tail] = move(value);
+    _data[_tail] = rune::move(value);
 
     /* Increase the size */
     ++_size;
@@ -79,7 +79,7 @@ inline constexpr T Queue<T, N>::Pop() noexcept {
     assert(!IsEmpty() && "The queue has no elements to pop");
 
     /* Get the value from the buffer */
-    T value = move(_data[_head]);
+    T value = rune::move(_data[_head]);
 
     /* Decrease the size */
     --_size;

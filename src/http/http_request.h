@@ -130,7 +130,7 @@ HttpRequest::SetCookies(const char* const (* const cookies)[2],
     }
 
     /* Replace the old cookies array with a new one */
-    m_cookies = move(new_cookies);
+    m_cookies = rune::move(new_cookies);
 
     /* Return the reference to themselve */
     return *this;
@@ -263,5 +263,5 @@ inline void HttpRequest::SaveHeader(const char* const name,
 
     /* If there is not a special header
      * Push the header to the array */
-    m_headers.Push(move(header));
+    m_headers.Push(rune::move(header));
 }
