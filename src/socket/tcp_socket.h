@@ -41,13 +41,13 @@ public:
                    const void* optval,
                    socklen_t optlen) const noexcept;
 
-    void Send(const char* buffer, uint32_t buffer_size) const;
+    void Send(const char* buffer, size_t buffer_size) const;
 
     [[nodiscard]]
-    int32_t Receive(char* buffer, uint32_t buffer_size) const;
+    size_t Receive(char* buffer, size_t buffer_size) const;
 
 private:
-    int32_t _socket_fd = -1;
+    int32_t _socket_fd;
 };
 
 inline TcpSocket::TcpSocket() {
@@ -139,13 +139,12 @@ void TcpSocket::SetOption(const int32_t level,
         WARN_LOG("Failed to set the socket option");
 }
 
-inline void TcpSocket::Send(const char* buffer,
-                            uint32_t buffer_size) const {
+inline void TcpSocket::Send(const char* buffer, size_t buffer_size) const {
     /* While we have data that has not been sent yet */
     while (buffer_size > 0) {
         /* Send the data */
-        const int32_t result =
-            (int32_t)send(_socket_fd, buffer, buffer_size, MSG_NOSIGNAL);
+        const ssize_t result =
+            send(_socket_fd, buffer, buffer_size, MSG_NOSIGNAL);
 
         /* Print the log */
 #       if LOG_LEVEL <= 3
@@ -156,28 +155,28 @@ inline void TcpSocket::Send(const char* buffer,
 
         /* Check for an error */
         if (result == -1) {
-            WARN_LOG("Failed to send %u bytes to %s:%hu",
+            WARN_LOG("Failed to send %lu bytes to %s:%hu",
                      buffer_size,
                      inet_ntoa(address.sin_addr),
                      ntohs(address.sin_port));
             throw SocketException("Failed to send the data");
         }
 
-        TRACE_LOG("Send %d bytes to %s:%hu",
+        TRACE_LOG("Send %ld bytes to %s:%hu",
                   result,
                   inet_ntoa(address.sin_addr),
                   ntohs(address.sin_port));
 
         /* Update the poitner and the size */
         buffer      += result;
-        buffer_size -= (uint32_t)result;
+        buffer_size -= (size_t)result;
     }
 }
 
-inline int32_t TcpSocket::Receive(char* const buffer,
-                                  const uint32_t buffer_size) const {
+inline size_t TcpSocket::Receive(char* const buffer,
+                                 const size_t buffer_size) const {
     /* Receive the data */
-    const int32_t result = (int32_t)recv(_socket_fd, buffer, buffer_size, 0);
+    const ssize_t result = recv(_socket_fd, buffer, buffer_size, 0);
 
     /* Print the log */
 #   if LOG_LEVEL <= 3
@@ -185,7 +184,7 @@ inline int32_t TcpSocket::Receive(char* const buffer,
     socklen_t from_len = sizeof(from);
     getpeername(_socket_fd, (sockaddr*)&from, &from_len);
     if (result > 0) {
-        TRACE_LOG("Get %d bytes from %s:%hu",
+        TRACE_LOG("Get %ld bytes from %s:%hu",
                   result,
                   inet_ntoa(from.sin_addr),
                   ntohs(from.sin_port));
@@ -204,5 +203,5 @@ inline int32_t TcpSocket::Receive(char* const buffer,
     }
 
     /* Return the result */
-    return result;
+    return (size_t)result;
 }

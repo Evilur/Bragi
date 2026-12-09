@@ -103,7 +103,7 @@ private:
         const char*& buffer, const char* buffer_end, bool& readingLongHeader
     ) noexcept;
 
-    template <uint32_t N>
+    template <size_t N>
     [[nodiscard]]
     static constexpr auto HeadersToLower(
         KeyValuePair<const char*, Header> (&&entries)[N],
@@ -153,7 +153,7 @@ inline void HttpResponse::ReadHttp11Headers(
 
         /* Peek a new data */
         const char* buffer;
-        const uint32_t peeked = transport.Peek(buffer);
+        const size_t peeked = transport.Peek(buffer);
         if (peeked == 0) return;
         const char* const buffer_end = buffer + peeked;
 
@@ -175,7 +175,7 @@ inline void HttpResponse::ReadHttp11Headers(
 
         /* Consume the handled data from the buffer */
     consume:
-        const uint32_t handled = peeked - (buffer_end - buffer);
+        const size_t handled = peeked - (buffer_end - buffer);
         transport.Consume(handled);
 
         /* Check the result */
@@ -367,7 +367,7 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
             constexpr static const char keep_alive_value[] = "Keep-Alive";
 
             /* Get the buffer size */
-            const uint32_t buffer_size = buffer_end - buffer;
+            const size_t buffer_size = buffer_end - buffer;
 
             /* Check for the header value
              * If it starts with invalid bytes, return INVALID,
@@ -376,7 +376,7 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
              * If all is OK, go next */
             if (rune::strncaseeq(
                     buffer, close_value,
-                    min(sizeof(close_value) - 1, buffer_size)
+                    rune::min(size_t(sizeof(close_value) - 1), buffer_size)
                 )) {
                 if (buffer_size < sizeof(close_value) - 1 + 2)
                     return NEED_MORE;
@@ -385,7 +385,7 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
                 buffer += sizeof(close_value) - 1;
             } else if (rune::strncaseeq(
                 buffer, keep_alive_value,
-                min(sizeof(keep_alive_value) - 1, buffer_size)
+                rune::min(sizeof(keep_alive_value) - 1, buffer_size)
             )) {
                 if (buffer_size < sizeof(keep_alive_value) - 1 + 2)
                     return NEED_MORE;
@@ -415,7 +415,7 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
             constexpr static const char chunked_value[] = "Chunked";
 
             /* Get the buffer size */
-            const uint32_t buffer_size = buffer_end - buffer;
+            const size_t buffer_size = buffer_end - buffer;
 
             /* Check for the header value
              * If it starts with invalid bytes, return INVALID,
@@ -424,7 +424,7 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
              * If all is OK, go next */
             if (rune::strncaseeq(
                     buffer, chunked_value,
-                    min(sizeof(chunked_value) - 1, buffer_size)
+                    rune::min(sizeof(chunked_value) - 1, buffer_size)
                 )) {
                 if (buffer_size < sizeof(chunked_value) - 1 + 2)
                     return NEED_MORE;
@@ -550,12 +550,12 @@ inline HttpResponse::ParseResult HttpResponse::SkipHeaderValue(
     return NEED_MORE;
 }
 
-template <uint32_t N>
+template <size_t N>
 inline constexpr auto HttpResponse::HeadersToLower(
     KeyValuePair<const char*, Header> (&&entries)[N],
     String (&&scratches)[N]
 ) noexcept -> const KeyValuePair<const char*, Header> (&)[N] {
-    for (uint32_t i = 0; i < N; ++i) {
+    for (size_t i = 0; i < N; ++i) {
         /* Save the entry key to the scratches and cast to the lowercase */
         (scratches[i] = entries[i].Key()).ToLower();
 

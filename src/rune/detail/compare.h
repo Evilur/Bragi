@@ -65,7 +65,7 @@ inline T compare(
         else if constexpr (IgnoreSize)
             room = memory_page::get_room(x1, x2);
         else
-            room = min(memory_page::get_room(x1, x2), size);
+            room = rune::min(memory_page::get_room(x1, x2), size);
         const size_t total = room;
 
         /* Compare blocks using 64-512 bit registers for 8-64 bytes per time */

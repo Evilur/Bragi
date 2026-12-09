@@ -35,12 +35,12 @@ public:
     [[nodiscard]]
     const HttpResponse& Response() const noexcept;
 
-    virtual void Write(const char* buffer, uint32_t buffer_size);
+    virtual void Write(const char* buffer, size_t buffer_size);
 
     virtual void Flush();
 
     [[nodiscard]]
-    virtual uint32_t Read(char* buffer, uint32_t buffer_size);
+    virtual size_t Read(char* buffer, size_t buffer_size);
 
     void Close() noexcept;
 
@@ -90,7 +90,7 @@ inline const HttpResponse& HttpClient::Response() const noexcept {
 }
 
 inline void HttpClient::Write(const char* const buffer,
-                              const uint32_t buffer_size) {
+                              const size_t buffer_size) {
     try {
         /* If we haven't sent the headers yet, do it now */
         if (!_headersSent) {
@@ -175,7 +175,7 @@ inline void HttpClient::Flush() {
             throw HttpException("The server returned invalid response");
 
         /* Set the right rx encoder */
-        else if (_response->IsChunkedEncoding()) {
+        if (_response->IsChunkedEncoding()) {
             _rx_encoder = new HttpRxEncoder::Chunked();
             _reusable =
                 !_is_connection_close && !_response->IsConnectionClose();
@@ -189,8 +189,8 @@ inline void HttpClient::Flush() {
     } catch (const HttpException& e) { Close(); throw; }
 }
 
-inline uint32_t HttpClient::Read(char* const buffer,
-                                 const uint32_t buffer_size) {
+inline size_t HttpClient::Read(char* const buffer,
+                                 const size_t buffer_size) {
     try {
         /* Check for the rx encoder */
         assert(_rx_encoder.Get() != nullptr);

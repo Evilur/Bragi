@@ -1,11 +1,11 @@
 #pragma once
 
 #include "socket/tcp_socket.h"
+#include "rune/minmax.h"
 #include "type/string.h"
 #include "type/time/monothonic_time.h"
 #include "type/time/time.h"
 #include "util/class_traits.h"
-#include "util/minmax.h"
 
 #include <cassert>
 #include <cstdint>
@@ -26,30 +26,32 @@ public:
                   HttpRxEncoder* const& rx_encoder,
                   sockaddr_in addr, uint16_t port);
 
+    ~HttpTransport() noexcept = default;
+
     void Connect();
 
     void Write(char chr);
-    void Write(const char* buffer, uint32_t buffer_size);
+    void Write(const char* buffer, size_t buffer_size);
     void Write(const String& string);
-    template <uint32_t N> void Write(const char (&string)[N]);
+    template <size_t N> void Write(const char (&string)[N]);
     template <typename T> void Write(T) noexcept = delete;
 
     void RawWrite(char chr);
-    void RawWrite(const char* buffer, uint32_t buffer_size);
+    void RawWrite(const char* buffer, size_t buffer_size);
     void RawWrite(const String& string);
-    template <uint32_t N> void RawWrite(const char (&string)[N]);
+    template <size_t N> void RawWrite(const char (&string)[N]);
     template <typename T> void RawWrite(T) noexcept = delete;
 
     void Flush();
 
     [[nodiscard]]
-    uint32_t Read(char* buffer, uint32_t buffer_size);
+    size_t Read(char* buffer, size_t buffer_size);
 
     [[nodiscard]]
-    uint32_t RawRead(char* buffer, uint32_t buffer_size);
+    size_t RawRead(char* buffer, size_t buffer_size);
 
     [[nodiscard]]
-    uint32_t RxBufferedSize() const noexcept;
+    size_t RxBufferedSize() const noexcept;
 
     /**
      * Get a pointer to the received (but not consumed) data without consuming
@@ -59,9 +61,9 @@ public:
      * @return Number of available bytes.
      */
     [[nodiscard]]
-    uint32_t Peek(const char*& buffer, bool use_socket = true);
+    size_t Peek(const char*& buffer, bool use_socket = true);
 
-    void Consume(uint32_t size);
+    void Consume(size_t size);
 
     void Close() noexcept;
 
@@ -77,10 +79,10 @@ private:
     sockaddr_in _addr;
     TcpSocket _socket;
 
-    char _tx_buffer[1460];
+    [[indeterminate]] char _tx_buffer[1460];
     const char* const _tx_buffer_end = _tx_buffer + sizeof(_tx_buffer);
 
-    char _rx_buffer[1460];
+    [[indeterminate]] char _rx_buffer[1460];
     const char* const _rx_buffer_end = _rx_buffer + sizeof(_rx_buffer);
 
     char* _tx_ptr = _tx_buffer;
@@ -90,7 +92,7 @@ private:
     void RawFlush();
 
 public:
-    static constexpr const uint32_t PEEK_MAX = sizeof(_rx_buffer);
+    static constexpr const size_t PEEK_MAX = sizeof(_rx_buffer);
 };
 
 inline HttpTransport::HttpTransport(HttpTxEncoder* const& tx_encoder,
@@ -101,8 +103,8 @@ inline HttpTransport::HttpTransport(HttpTxEncoder* const& tx_encoder,
     _addr.sin_port = port;
 }
 
-#include "http/http_tx_encoder.h"
 #include "http/http_rx_encoder.h"
+#include "http/http_tx_encoder.h"
 
 inline void HttpTransport::Connect() {
     /* Set options */
@@ -129,7 +131,7 @@ inline void HttpTransport::Write(const char chr) {
 }
 
 inline void HttpTransport::Write(const char* const buffer,
-                                 const uint32_t buffer_size) {
+                                 const size_t buffer_size) {
     assert(_tx_encoder != nullptr);
     _tx_encoder->Write(this, buffer, buffer_size);
 }
@@ -137,7 +139,7 @@ inline void HttpTransport::Write(const char* const buffer,
 inline void HttpTransport::Write(const String& string)
 { Write(string, string.Length()); }
 
-template <uint32_t N> inline void HttpTransport::Write(const char (&string)[N])
+template <size_t N> inline void HttpTransport::Write(const char (&string)[N])
 { Write(string, N - 1); }
 
 inline void HttpTransport::RawWrite(const char chr) {
@@ -152,14 +154,15 @@ inline void HttpTransport::RawWrite(const char chr) {
 }
 
 inline void HttpTransport::RawWrite(const char* buffer,
-                                    uint32_t buffer_size) {
+                                    size_t buffer_size) {
     /* While we have the data to write */
     while (buffer_size > 0) {
         /* Check for a free space */
         if (_tx_ptr >= _tx_buffer_end) RawFlush();
 
         /* Calculate the chunk size */
-        const uint32_t chunk_size = min(buffer_size, _tx_buffer_end - _tx_ptr);
+        const size_t chunk_size =
+            rune::min(buffer_size, size_t(_tx_buffer_end - _tx_ptr));
 
         /* Write the chunk */
         memcpy(_tx_ptr, buffer, chunk_size);
@@ -174,7 +177,7 @@ inline void HttpTransport::RawWrite(const char* buffer,
 inline void HttpTransport::RawWrite(const String& string)
 { RawWrite(string.CStr(), string.Length()); }
 
-template <uint32_t N>
+template <size_t N>
 inline void HttpTransport::RawWrite(const char (&string)[N])
 { RawWrite(string, N - 1); }
 
@@ -184,20 +187,21 @@ inline void HttpTransport::Flush() {
     RawFlush();
 }
 
-inline uint32_t HttpTransport::Read(char* const buffer,
-                                    const uint32_t buffer_size) {
+inline size_t HttpTransport::Read(char* const buffer,
+                                    const size_t buffer_size) {
     return _rx_encoder->Read(this, buffer, buffer_size);
 }
 
-inline uint32_t HttpTransport::RawRead(char* const buffer,
-                                       const uint32_t buffer_size) {
+inline size_t HttpTransport::RawRead(char* const buffer,
+                                       const size_t buffer_size) {
     /* Save the total received size */
-    uint32_t total_received = 0;
+    size_t total_received = 0;
 
     /* Firstly, return the data that has been received earlier */
     if (_rx_ptr != _rx_end) {
         /* Calc the chunk size */
-        const uint32_t chunk_size = min(buffer_size, _rx_end - _rx_ptr);
+        const size_t chunk_size =
+            rune::min(buffer_size, size_t(_rx_end - _rx_ptr));
 
         /* Copy the pending data from the buffer */
         memcpy(buffer, _rx_ptr, chunk_size);
@@ -225,7 +229,7 @@ inline uint32_t HttpTransport::RawRead(char* const buffer,
                 throw HttpException("Possible Slowloris attack");
 
             /* Get the data from the socket */
-            const uint32_t currently_received =
+            const size_t currently_received =
                 _socket.Receive(buffer + total_received,
                                 buffer_size - total_received);
 
@@ -244,14 +248,14 @@ inline uint32_t HttpTransport::RawRead(char* const buffer,
     return total_received;
 }
 
-inline uint32_t HttpTransport::RxBufferedSize() const
-noexcept { return _rx_end - _rx_ptr; }
+inline size_t HttpTransport::RxBufferedSize() const
+noexcept { return size_t(_rx_end - _rx_ptr); }
 
-inline uint32_t HttpTransport::Peek(
+inline size_t HttpTransport::Peek(
     const char*& buffer, const bool use_socket
 ) {
     /* Get the available data size */
-    const uint32_t available = RxBufferedSize();
+    const size_t available = RxBufferedSize();
 
     /* The buffer is empty: just rewind the pointers
      * to make the whole buffer free again */
@@ -277,8 +281,8 @@ inline uint32_t HttpTransport::Peek(
         _socket.IsClosed()) return available;
 
     /* Receive the data from the socket */
-    const uint32_t received = _socket.Receive(
-        _rx_end, _rx_buffer_end - _rx_end
+    const size_t received = _socket.Receive(
+        _rx_end, size_t(_rx_buffer_end - _rx_end)
     );
 
     /* If the connection has been closed */
@@ -291,8 +295,8 @@ inline uint32_t HttpTransport::Peek(
     return available + received;
 }
 
-inline void HttpTransport::Consume(const uint32_t size) {
-    assert(size <= _rx_end - _rx_ptr);
+inline void HttpTransport::Consume(const size_t size) {
+    assert(size <= size_t(_rx_end - _rx_ptr));
 
     /* Increase the pointer */
     _rx_ptr += size;
@@ -325,7 +329,7 @@ inline void HttpTransport::RawFlush() {
         throw HttpException("Trying to write to the closed socket");
 
     /* Write the data to the socket */
-    _socket.Send(_tx_buffer, _tx_ptr - _tx_buffer);
+    _socket.Send(_tx_buffer, size_t(_tx_ptr - _tx_buffer));
 
     /* Reset the buffer pointer */
     _tx_ptr = _tx_buffer;

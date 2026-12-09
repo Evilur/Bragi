@@ -27,7 +27,7 @@ int main() {
         INFO_LOG("Transfer-Encoding: chunked");
     else if (const Nullable<uint64_t> content_length =
              response.ContentLength(); content_length != nullptr)
-        INFO_LOG("Content-Length: %llu", *content_length);
+        INFO_LOG("Content-Length: %lu", *content_length);
 
     char penis[2048];
     const uint32_t sz = client.Read(penis, sizeof(penis));

@@ -21,15 +21,14 @@ inline sockaddr_in DNS::Resolve(const char* const hostname) {
     assert(hostname != nullptr && !rune::streq(hostname, ""));
 
     /* Setting up hints : 1 entry + IPv4 only */
-    addrinfo hints {
-        .ai_family = AF_INET,
-        .ai_socktype = SOCK_STREAM
-    };
+    addrinfo hints;
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
 
     /* Perform DNS lookup */
     addrinfo* info;
     INFO_LOG("Resolving the domain: %s", hostname);
-    if (getaddrinfo(hostname, nullptr, &hints, &info) != 0 || !info)
+    if (getaddrinfo(hostname, nullptr, &hints, &info) != 0 || info == nullptr)
         throw HttpException("Failed to resolve the ip");
 
     /* Save the result to the stack */

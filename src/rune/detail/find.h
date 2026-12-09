@@ -67,7 +67,7 @@ inline T* find_chr(
         else if constexpr (IgnoreSize)
             room = memory_page::get_room(string);
         else
-            room = min(memory_page::get_room(string), size);
+            room = rune::min(memory_page::get_room(string), size);
         const size_t total = room;
 
         /* Try to find the char in blocks using 64-512 bit registers

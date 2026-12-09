@@ -30,10 +30,10 @@ public:
     HttpRequest &operator=(HttpRequest &&) noexcept = delete;
 
     HttpRequest& SetHeaders(const char* const (*headers)[2],
-                            uint32_t headers_num);
+                            size_t headers_num);
 
     HttpRequest& SetCookies(const char* const (*cookies)[2],
-                            uint32_t cookies_num);
+                            size_t cookies_num);
 
     HttpRequest& AddHeader(const char* name, const char* value);
 
@@ -83,7 +83,7 @@ inline HttpRequest::HttpRequest(const char* const domain,
 
 inline HttpRequest&
 HttpRequest::SetHeaders(const char* const (* const headers)[2],
-                        const uint32_t headers_num) {
+                        const size_t headers_num) {
     /* Create a new dynamic array to replace the old one */
     _headers = DynamicArray<Header>(headers_num + 4);
 
@@ -92,7 +92,7 @@ HttpRequest::SetHeaders(const char* const (* const headers)[2],
     ResetContentLength();
 
     /* Loop through the headers */
-    for (uint32_t i = 0; i < headers_num; ++i) {
+    for (size_t i = 0; i < headers_num; ++i) {
         /* Get a key and a value */
         const char* const name = headers[i][0];
         const char* const value = headers[i][1];
@@ -107,12 +107,12 @@ HttpRequest::SetHeaders(const char* const (* const headers)[2],
 
 inline HttpRequest&
 HttpRequest::SetCookies(const char* const (* const cookies)[2],
-                        const uint32_t cookies_num) {
+                        const size_t cookies_num) {
     /* Create a new dynamic array to replace the old one */
     DynamicArray<Cookie> new_cookies(cookies_num + 2);
 
     /* Loop through the cookies */
-    for (uint32_t i = 0; i < cookies_num; ++i) {
+    for (size_t i = 0; i < cookies_num; ++i) {
         /* Get a key and a value */
         const char* const key = cookies[i][0];
         const char* const value = cookies[i][1];
@@ -194,7 +194,7 @@ inline void HttpRequest::SendHttp11Headers(HttpTransport& transport) {
         transport.RawWrite("Cookie: ");
 
         /* Send all the cookies */
-        for (uint32_t i = 0; i < _cookies.Size();) {
+        for (size_t i = 0; i < _cookies.Size();) {
             Cookie& cookie = _cookies[i];
             transport.RawWrite(cookie.key);
             transport.RawWrite('=');
@@ -210,7 +210,7 @@ inline void HttpRequest::SendHttp11Headers(HttpTransport& transport) {
 
     /* Send the other headers */
     if (!_headers.IsEmpty()) {
-        for (uint32_t i = 0; i < _headers.Size(); ++i) {
+        for (size_t i = 0; i < _headers.Size(); ++i) {
             Header& header = _headers[i];
             transport.RawWrite(header.name);
             transport.RawWrite(": ");

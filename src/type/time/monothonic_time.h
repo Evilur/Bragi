@@ -12,14 +12,14 @@ public:
     ALLOW_COPY_ALLOW_MOVE(MonothonicTime);
 
 private:
-    explicit MonothonicTime(uint64_t time) noexcept;
+    explicit MonothonicTime(int64_t time) noexcept;
 
 public:
     [[nodiscard]]
     static MonothonicTime Now();
 };
 
-inline MonothonicTime::MonothonicTime(const uint64_t time)
+inline MonothonicTime::MonothonicTime(const int64_t time)
 noexcept : Time(time) { }
 
 inline MonothonicTime MonothonicTime::Now() {

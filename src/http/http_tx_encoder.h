@@ -14,7 +14,7 @@ public:
     virtual void Write(HttpTransport* transport, char chr) = 0;
     virtual void Write(HttpTransport* transport,
                        const char* buffer,
-                       uint32_t buffer_size) = 0;
+                       size_t buffer_size) = 0;
 
     virtual void Finish(HttpTransport* transport) = 0;
 
@@ -28,12 +28,13 @@ protected:
 class HttpTxEncoder::Plain final : public HttpTxEncoder {
 public:
     PREVENT_COPY_AND_MOVE(Plain);
-    Plain(uint64_t content_length) noexcept;
+    explicit Plain(uint64_t content_length) noexcept;
+    ~Plain() noexcept final = default;
 
     void Write(HttpTransport* transport, char chr) override;
     void Write(HttpTransport* transport,
                const char* buffer,
-               uint32_t buffer_size) override;
+               size_t buffer_size) override;
 
     void Finish(HttpTransport* transport) override;
 
@@ -45,11 +46,12 @@ class HttpTxEncoder::Chunked final : public HttpTxEncoder {
 public:
     PREVENT_COPY_AND_MOVE(Chunked);
     Chunked() noexcept = default;
+    ~Chunked() noexcept final = default;
 
     void Write(HttpTransport* transport, char chr) override;
     void Write(HttpTransport* transport,
                const char* buffer,
-               uint32_t buffer_size) override;
+               size_t buffer_size) override;
 
     void Finish(HttpTransport* transport) override;
 };
@@ -62,21 +64,23 @@ inline void HttpTxEncoder::Plain::Write(HttpTransport* const transport,
     if (_content_length == 0)
         throw HttpException("There are more data sent "
                             "that Content-Length specify");
-    else --_content_length;
+    --_content_length;
     transport->RawWrite(chr);
 }
 
 inline void HttpTxEncoder::Plain::Write(HttpTransport* const transport,
                                       const char* const buffer,
-                                      const uint32_t buffer_size) {
+                                      const size_t buffer_size) {
     if (buffer_size > _content_length)
         throw HttpException("There are more data sent "
                             "that Content-Length specify");
-    else _content_length -= buffer_size;
+    _content_length -= buffer_size;
     transport->RawWrite(buffer, buffer_size);
 }
 
-inline void HttpTxEncoder::Plain::Finish(HttpTransport* const transport) {
+inline void HttpTxEncoder::Plain::Finish(
+    [[maybe_unused]] HttpTransport* const transport
+) {
     /* Check for the content length */
     if (_content_length > 0)
         throw HttpException("There are less data sent "
@@ -92,28 +96,30 @@ inline void HttpTxEncoder::Chunked::Write(HttpTransport* const transport,
 
 inline void HttpTxEncoder::Chunked::Write(HttpTransport* const transport,
                                         const char* const buffer,
-                                        const uint32_t buffer_size) {
+                                        const size_t buffer_size) {
     /* Check for an empty chunk */
     if (buffer_size == 0) return;
 
     /* Create a buffer for the chunk size string representation */
-    constexpr char hex_alpha[] = "0123456789abcdef";
-    char chunk_size[sizeof(uint32_t) * 2];
+    static constexpr char hex_alpha[] = "0123456789abcdef";
+    char chunk_size[sizeof(size_t) * 2];
     char* chunk_size_ptr = chunk_size + sizeof(chunk_size);
 
     /* Calculate the chunk size */
     {
-        uint32_t value = buffer_size;
+        size_t value = buffer_size;
         do {
             --chunk_size_ptr;
-            *chunk_size_ptr = hex_alpha[value & 0xF];
-            value >>= 4;
+            *chunk_size_ptr = hex_alpha[(value & 0xfu)];
+            value >>= 4u;
         } while (value > 0);
     }
 
     /* Send the chunk size */
-    transport->RawWrite(chunk_size_ptr,
-                        sizeof(chunk_size) - (chunk_size_ptr - chunk_size));
+    transport->RawWrite(
+        chunk_size_ptr,
+        sizeof(chunk_size) - size_t(chunk_size_ptr - chunk_size)
+    );
     transport->RawWrite("\r\n");
 
     /* Send the body */
