@@ -69,11 +69,7 @@ requires (
     std::is_same_v<T, unsigned char>
 )
 [[nodiscard]]
-constexpr T* strnchr(T* string, size_t size, unsigned char c) noexcept;
-
-static constexpr void strncpy(
-    char* dest, const char* src, size_t length
-) noexcept;
+constexpr T* strnchr(T* string, size_t length, unsigned char c) noexcept;
 
 template <typename T>
 [[nodiscard]]
@@ -321,22 +317,11 @@ constexpr T* strnchr(T* string, size_t length, const char c) noexcept {
             if (*string == c) return string;
             if (*string == '\0') return nullptr;
         }
+        return nullptr;
     } else {
         return detail::find_chr<T, detail::OperationType::STRING, false>(
             string, c, length
         );
-    }
-}
-
-constexpr void strncpy(
-    char* const dest, const char* const src, const size_t length
-) noexcept {
-    if consteval {
-        for (size_t i = 0; i < length; ++i) {
-            dest[i] = src[i];
-            if (src[i] == '\0') return;
-        }
-    } else {
     }
 }
 
