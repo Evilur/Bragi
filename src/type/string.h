@@ -1,6 +1,7 @@
 #pragma once
 
 #include "rune/string.h"
+#include "rune/memory.h"
 
 #include <cstring>
 #include <string_view>
@@ -111,13 +112,15 @@ constexpr String::String(const char (&string)[N])
 
 constexpr String::String(const char* string, const size_t length)
     : String(length) {
-    if (string != nullptr) rune::strncpy(_string, string, length);
+    if (string == nullptr) return;
+    rune::memcpy(_string, string, length);
+    _string[_length] = '\0';
 }
 
 constexpr String::String(const String& other) :
     _string(new char[other._length + 1]), _length(other._length) {
     /* Assign a new data */
-    rune::strncpy(_string, other._string, other._length);
+    rune::memcpy(_string, other._string, other._length);
     _string[_length] = '\0';
 }
 
@@ -137,7 +140,7 @@ constexpr String& String::operator=(const String& other) {
     } else {
         /* Assign a new data */
         _string = new char[other._length + 1];
-        rune::strncpy(_string, other._string, other._length + 1);
+        rune::memcpy(_string, other._string, other._length + 1);
         _length = other._length;
     }
 
@@ -179,8 +182,8 @@ constexpr String String::operator+(const char* const other) const {
 
     const size_t other_length = strlen(other);
     String result(_length + other_length);
-    rune::strncpy(result._string, _string, _length);
-    rune::strncpy(result._string + _length, other, other_length);
+    rune::memcpy(result._string, _string, _length);
+    rune::memcpy(result._string + _length, other, other_length);
     return result;
 }
 

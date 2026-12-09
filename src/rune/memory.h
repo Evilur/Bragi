@@ -17,13 +17,11 @@ constexpr int32_t memcmp(const void* x1, const void* x2, size_t size) noexcept;
 constexpr bool memeq(const void* x1, const void* x2, size_t size) noexcept;
 
 template <typename T>
-requires (
-    std::is_same_v<T, const void*> || std::is_same_v<T, void*>
-)
 [[nodiscard]]
-constexpr void* memchr(void* buffer, size_t size, unsigned char c) noexcept;
+constexpr T* memchr(T* buffer, size_t size, unsigned char c) noexcept;
 
-constexpr void* memcpy(void* x1, const void* x2, size_t size) noexcept;
+template <typename T>
+constexpr T* memcpy(T* x1, const T* x2, size_t size) noexcept;
 
 template <typename T>
 constexpr T* copy(const T* x1, const T* x2, size_t size) noexcept;
@@ -69,38 +67,34 @@ constexpr bool memeq(
 }
 
 template <typename T>
-requires (
-    std::is_same_v<T, const void*> || std::is_same_v<T, void*>
-)
-constexpr T* memchr(T* const buffer, size_t size, unsigned char c) noexcept {
-    /* Get the corresponding uchar type */
-    using cor_char = std::conditional_t<
-        std::is_const_v<T>, const unsigned char, unsigned char
-    >;
-
+constexpr T* memchr(T* buffer, size_t size, unsigned char c) noexcept {
     if consteval {
-        cor_char* ptr = (cor_char*)buffer;
-        for (; size > 0; ++ptr, --size)
-            if (*ptr == c)
-                return ptr;
+        for (; size > 0; ++buffer, --size)
+            if (*buffer == c)
+                return buffer;
         return nullptr;
     } else {
         return detail::find_chr<
-            cor_char, detail::OperationType::MEMORY, false
+            T, detail::OperationType::MEMORY, false
         >(buffer, c, size);
     }
 }
 
-constexpr void* memcpy(
-    void* const x1, const void* const x2, size_t size
+template <typename T>
+constexpr T* memcpy(
+    T* x1, const T* x2, size_t size
 ) noexcept {
     if consteval {
-        unsigned char* ptr1 = (unsigned char*)x1;
-        const unsigned char* ptr2 = (const unsigned char*)x2;
-        for (; size > 0; --size, ++ptr1, ++ptr2)
-            *ptr1 = *ptr2;
+        static_assert(
+            std::is_same_v<std::remove_const_t<T>, char> ||
+            std::is_same_v<std::remove_const_t<T>, signed char> ||
+            std::is_same_v<std::remove_const_t<T>, unsigned char>,
+            "In constexpr constext the T must be a byte buffer"
+        );
+        for (; size > 0; --size, ++x1, ++x2)
+            *x1 = *x2;
         return x1;
-    } else { return std::memcpy(x1, x2, size); }
+    } else { return (T*)std::memcpy(x1, x2, size); }
 }
 
 template <typename T>

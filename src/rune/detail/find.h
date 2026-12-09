@@ -7,19 +7,12 @@
 
 namespace rune::detail {
 
-[[nodiscard]]
-size_t strlen(const char* str) noexcept;
-
-[[nodiscard]]
-size_t strnlen(const char* str, size_t size) noexcept;
-
 template <typename T, OperationType FindType, bool IgnoreSize>
 requires (
     (
-        std::is_same_v<T, const signed char> ||
-        std::is_same_v<T, signed char> ||
-        std::is_same_v<T, const unsigned char> ||
-        std::is_same_v<T, unsigned char>
+        std::is_same_v<std::remove_const_t<T>, char> ||
+        std::is_same_v<std::remove_const_t<T>, signed char> ||
+        std::is_same_v<std::remove_const_t<T>, unsigned char>
     ) &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
@@ -31,10 +24,9 @@ T* find_chr(
 template <typename T, OperationType FindType, size_t Bits, size_t Size>
 requires (
     (
-        std::is_same_v<T, const signed char> ||
-        std::is_same_v<T, signed char> ||
-        std::is_same_v<T, const unsigned char> ||
-        std::is_same_v<T, unsigned char>
+        std::is_same_v<std::remove_const_t<T>, char> ||
+        std::is_same_v<std::remove_const_t<T>, signed char> ||
+        std::is_same_v<std::remove_const_t<T>, unsigned char>
     ) &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
@@ -50,10 +42,9 @@ bool find_chr_in_block(
 template <typename T, OperationType FindType, bool IgnoreSize>
 requires (
     (
-        std::is_same_v<T, const signed char> ||
-        std::is_same_v<T, signed char> ||
-        std::is_same_v<T, const unsigned char> ||
-        std::is_same_v<T, unsigned char>
+        std::is_same_v<std::remove_const_t<T>, char> ||
+        std::is_same_v<std::remove_const_t<T>, signed char> ||
+        std::is_same_v<std::remove_const_t<T>, unsigned char>
     ) &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
@@ -81,7 +72,7 @@ inline T* find_chr(
 
         /* Try to find the char in blocks using 64-512 bit registers
          * For 8-64 bytes per time */
-        [[maybe_unused]] const unsigned char* result;
+        [[maybe_unused]] const T* result;
         template for (constexpr size_t reg_size : simd::sizes) {
             template for (constexpr size_t bits : simd::registers) {
                 if constexpr (bits >= reg_size * 8) {
@@ -111,15 +102,14 @@ inline T* find_chr(
 template <typename T, OperationType FindType, size_t Bits, size_t Size>
 requires (
     (
-        std::is_same_v<T, const signed char> ||
-        std::is_same_v<T, signed char> ||
-        std::is_same_v<T, const unsigned char> ||
-        std::is_same_v<T, unsigned char>
+        std::is_same_v<std::remove_const_t<T>, char> ||
+        std::is_same_v<std::remove_const_t<T>, signed char> ||
+        std::is_same_v<std::remove_const_t<T>, unsigned char>
     ) &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 inline bool find_chr_in_block(
-    const T*& ptr, size_t& room, const unsigned char c, const T*& result
+    const T*& ptr, const unsigned char c, size_t& room, const T*& result
 ) noexcept {
     /* Get the simd wrapper */
     using simd_t = Simd<Bits>;
@@ -137,9 +127,9 @@ inline bool find_chr_in_block(
         /* Get the 'find char' register */
         regi_t find_reg;
         if constexpr (FindType == OperationType::MEMORY)
-            find_reg = simd_t::CmpeqChar(simd_t::Load(ptr), vc);
+            find_reg = simd_t::CmpeqChar(simd_t::Load((const regi_t*)ptr), vc);
         else if constexpr (FindType == OperationType::STRING) {
-            const regi_t vs = simd_t::LoadString(ptr);
+            const regi_t vs = simd_t::LoadString((const regi_t*)ptr);
             find_reg = simd_t::Or(
                 simd_t::CmpeqChar(vs, vc),
                 simd_t::CmpeqChar(vs, simd_t::ZEROS)
@@ -154,11 +144,11 @@ inline bool find_chr_in_block(
 
         /* The stop byte is the needle or the null-terminator.
            In the second case the needle is not in the string */
-        const unsigned char* const stop = ptr + mask.CountZeroesRight();
+        const T* const needle_ptr = ptr + mask.CountZeroesRight();
         if constexpr (FindType == OperationType::MEMORY)
-            result = stop;
+            result = needle_ptr;
         else if constexpr (FindType == OperationType::STRING)
-            result = *stop == c ? stop : nullptr;
+            result = *needle_ptr == c ? needle_ptr : nullptr;
         return true;
     }
 

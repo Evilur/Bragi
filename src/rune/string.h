@@ -268,8 +268,13 @@ constexpr bool strncaseeq(
 constexpr size_t strlen(const char* string) noexcept {
     if consteval {
         for (size_t i = 0;; ++i)
-            if (*string == '\0') return i;
+            if (string[i] == '\0')
+                return i;
     } else {
+        const char* const string_end = detail::find_chr<
+            const char, detail::OperationType::STRING, true
+        >(string, '\0');
+        return (size_t)(string_end - string);
     }
 }
 
@@ -281,6 +286,10 @@ noexcept {
             if (*string == '\0') return i;
         return length;
     } else {
+        const char* const string_end = detail::find_chr<
+            const char, detail::OperationType::STRING, false
+        >(string, '\0', length);
+        return string_end != nullptr ? (size_t)(string_end - string) : length;
     }
 }
 
