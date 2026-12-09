@@ -3,7 +3,13 @@
 #include "simd/simd.h"
 
 #ifdef SUPPORT_SIMD_AVX2
-#define SUPPORT_SIMD_256_BITS
+#define SUPPORT_SIMD_128_BITS
+
+template <>
+inline const Simd<256>::regi_t Simd<256>::ZEROS = _mm256_setzero_si256();
+
+template <>
+inline const Simd<256>::regi_t Simd<256>::SWAP_CASE = _mm256_set1_epi8(0x20);
 
 template <>
 template <size_t Size>
@@ -43,53 +49,38 @@ noexcept {
 }
 
 template <>
-inline Simd<256>::mask_t Simd<256>::MemoryMask(
-    const regi_t x1, const regi_t x2
-) noexcept {
-    return (mask_t)_mm256_movemask_epi8(_mm256_cmpeq_epi8(x1, x2));
-}
-
-template <>
-inline Simd<256>::mask_t Simd<256>::StringMask(
-    const regi_t x1, const regi_t x2
-) noexcept {
-    return (mask_t)_mm256_movemask_epi8(
-        _mm256_andnot_si256(
-            _mm256_cmpeq_epi8(x1, _mm256_setzero_si256()),
-            _mm256_cmpeq_epi8(x1, x2)
-        )
-    );
-}
+inline Simd<256>::regi_t Simd<256>::FillWithChar(const char c)
+noexcept { return _mm256_set1_epi8(c); }
 
 template <>
 inline Simd<256>::regi_t Simd<256>::ToLower(const regi_t reg) noexcept {
     /* Shift the range: 'A'..'Z' becomes the lowest 26 values of int8
        ('A' -> -128, 'Z' -> -103). Any other byte falls out of this window */
     const regi_t shifted = _mm256_add_epi8(
-        reg, _mm256_set1_epi8((char)(0x80 - 'A'))
+        reg, FillWithChar((char)(0x80 - 'A'))
     );
 
     /* (-128 + 26) > shifted  <=>  the byte is an upper-case latin letter */
     const regi_t is_upper = _mm256_cmpgt_epi8(
-        _mm256_set1_epi8((char)(-128 + 26)), shifted
+        FillWithChar((char)(-128 + 26)), shifted
     );
 
     /* Set the 0x20 bit only for the letters */
-    return _mm256_or_si256(
-        reg, _mm256_and_si256(is_upper, _mm256_set1_epi8(0x20))
-    );
+    return _mm256_or_si256(reg, _mm256_and_si256(is_upper, SWAP_CASE));
 }
 
 template <>
-inline Simd<256>::mask_t Simd<256>::StrcaseMask(
+inline Simd<256>::regi_t Simd<256>::CmpeqChar(
     const regi_t x1, const regi_t x2
-) noexcept {
-    return (mask_t) _mm256_movemask_epi8(
-        _mm256_andnot_si256(
-            _mm256_cmpeq_epi8(x1, _mm256_setzero_si256()),
-            _mm256_cmpeq_epi8(ToLower(x1), ToLower(x2))
-        )
-    );
-}
+) noexcept { return _mm256_cmpeq_epi8(x1, x2); }
+
+template <>
+inline Simd<256>::regi_t Simd<256>::AndNot(
+    const regi_t x1, const regi_t x2
+) noexcept { return _mm256_andnot_si256(x1, x2); }
+
+template <>
+inline Simd<256>::mask_t Simd<256>::MoveCharMask(regi_t reg)
+noexcept { return (mask_t)_mm256_movemask_epi8(reg); }
 
 #endif // ifdef SUPPORT_SIMD_AVX2

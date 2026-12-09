@@ -36,7 +36,7 @@ inline T compare(
     [[maybe_unused]] size_t size
 ) noexcept {
     static_assert(CompareType != OperationType::MEMORY || !IgnoreSize,
-                  "memcmp needs the size");
+                  "Size required");
 
     /* Check for the equal pointers */
     if (x1 == x2) {
@@ -138,7 +138,7 @@ inline bool find_block_diff(
     /* Less than one register: nothing to do (and nothing to step back into) */
     if (room < Size) return false;
 
-    /* Main loop: whole registers (the same as it was before) */
+    /* Main loop: whole registers */
     for (; room >= Size; room -= Size, x1 += Size, x2 += Size) {
         /* Load the data to the registers */
         regi_t vx1; regi_t vx2;
@@ -149,14 +149,23 @@ inline bool find_block_diff(
             vx1 = simd_t::template LoadString<Size>((const regi_t*)x1),
             vx2 = simd_t::template LoadString<Size>((const regi_t*)x2);
 
-        /* Get the difference bitmask */
-        Bitmask<mask_t> mask;
+        /* Get the diff reg */
+        regi_t diff;
         if constexpr (CompareType == OperationType::MEMORY)
-            mask = simd_t::MemoryMask(vx1, vx2);
+            diff = simd_t::CmpeqChar(vx1, vx2);
         else if constexpr (CompareType == OperationType::STRING)
-            mask = simd_t::StringMask(vx1, vx2);
+            diff = simd_t::AndNot(
+                simd_t::CmpeqChar(vx1, simd_t::ZEROS),
+                simd_t::CmpeqChar(vx1, vx2)
+            );
         else if constexpr (CompareType == OperationType::STRCASE)
-            mask = simd_t::StrcaseMask(vx1, vx2);
+            diff = simd_t::AndNot(
+                simd_t::CmpeqChar(vx1, simd_t::ZEROS),
+                simd_t::CmpeqChar(simd_t::ToLower(vx1), simd_t::ToLower(vx2))
+            );
+
+        /* Get the difference bitmask */
+        const Bitmask<mask_t> mask = simd_t::MoveCharMask(diff);
 
         /* If there is no difference */
         if (mask.All()) continue;
