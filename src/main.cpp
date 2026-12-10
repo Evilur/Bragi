@@ -1,18 +1,14 @@
-#include "main.h"
-#include "http/http_client.h"
-
-/*
-#include "base/server_core.h"
-#include "exception/bragi_exception.h"
-#include "locale/locale.h"
 #include "util/logger.h"
-#include "util/properties.h"
-*/
+
+#include <exception>
+
+static inline void on_terminate();
 
 int main() {
     /* Bind the 'on_terminate' handler */
     std::set_terminate(on_terminate);
 
+#if 0
     HttpClient client("google.com", "/", "GET");
     client.Flush();
 
@@ -38,7 +34,6 @@ int main() {
 
     return 0;
 
-#if 0
     /* Create a bot cluster */
     dpp::cluster bot = dpp::cluster(Properties::BotToken());
 
