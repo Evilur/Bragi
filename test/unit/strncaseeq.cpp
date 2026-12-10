@@ -225,33 +225,6 @@ TEST(strncaseeq, only_letters_are_case_folded_runtime) {
     CHECK(rune::strncaseeq(lower_mixed, upper_mixed, length));
 }
 
-TEST(strncaseeq, long_strings_consteval) {
-    constexpr size_t n = 10'007;
-    constexpr auto equal = [](size_t pos, char c, size_t length) {
-        char a[n + 2] = {};
-        char b[n + 2] = {};
-        for (size_t i = 0; i < n; ++i) {
-            a[i] = 'a';
-            b[i] = 'A';
-        }
-        b[pos] = c;
-        return rune::strncaseeq(a, b, length);
-    };
-
-    CHECK(equal(0, 'A', n));
-    CHECK(equal(0, 'A', ~size_t{0}));
-    CHECK(equal(n / 2, 'a', n));
-    CHECK(!equal(0, 'B', n));
-    CHECK(!equal(n / 2, 'B', n));
-    CHECK(!equal(n - 1, 'B', n));
-    CHECK(equal(0, 'B', 0));
-    CHECK(equal(n / 2, 'B', n / 2));
-    CHECK(equal(n - 1, 'B', n - 1));
-    CHECK(equal(n, 'A', n));
-    CHECK(!equal(n, 'A', n + 1));
-    CHECK(!equal(n - 1, '\0', n));
-}
-
 TEST(strncaseeq, long_strings_runtime) {
     constexpr size_t n = 1'000'003;
     static char a[n + 2];

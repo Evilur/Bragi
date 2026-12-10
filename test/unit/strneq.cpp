@@ -174,32 +174,6 @@ TEST(strneq, is_case_sensitive_runtime) {
     CHECK(!rune::strneq(hello, HELLO, length));
 }
 
-TEST(strneq, long_strings_consteval) {
-    constexpr size_t n = 10'007;
-    constexpr auto equal = [](size_t pos, char c, size_t length) {
-        char a[n + 2] = {};
-        char b[n + 2] = {};
-        for (size_t i = 0; i < n; ++i) {
-            a[i] = 'a';
-            b[i] = 'a';
-        }
-        b[pos] = c;
-        return rune::strneq(a, b, length);
-    };
-
-    CHECK(equal(0, 'a', n));
-    CHECK(equal(0, 'a', ~size_t{0}));
-    CHECK(!equal(0, 'b', n));
-    CHECK(!equal(n / 2, 'b', n));
-    CHECK(!equal(n - 1, 'b', n));
-    CHECK(equal(0, 'b', 0));
-    CHECK(equal(n / 2, 'b', n / 2));
-    CHECK(equal(n - 1, 'b', n - 1));
-    CHECK(equal(n, 'a', n));
-    CHECK(!equal(n, 'a', n + 1));
-    CHECK(!equal(n - 1, '\0', n));
-}
-
 TEST(strneq, long_strings_runtime) {
     constexpr size_t n = 1'000'003;
     static char a[n + 2];

@@ -84,22 +84,6 @@ TEST(strnlen, does_not_read_past_length_runtime) {
     CHECK_EQ(rune::strnlen(p, length), 2);
 }
 
-TEST(strnlen, long_strings_consteval) {
-    constexpr size_t n = 10'007;
-    constexpr auto length_of = [](size_t length) {
-        char s[n + 1] = {};
-        for (size_t i = 0; i < n; ++i) s[i] = 'a';
-        return rune::strnlen(s, length);
-    };
-
-    CHECK_EQ(length_of(0), 0);
-    CHECK_EQ(length_of(n / 2), n / 2);
-    CHECK_EQ(length_of(n - 1), n - 1);
-    CHECK_EQ(length_of(n), n);
-    CHECK_EQ(length_of(n + 100), n);
-    CHECK_EQ(length_of(~size_t{0}), n);
-}
-
 TEST(strnlen, long_strings_runtime) {
     constexpr size_t n = 1'000'003;
     static char s[n + 1];

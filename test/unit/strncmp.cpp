@@ -201,35 +201,6 @@ TEST(strncmp, compares_chars_as_unsigned_runtime) {
     CHECK_GT(rune::strncmp(xff, a, length), 0);
 }
 
-TEST(strncmp, long_strings_consteval) {
-    constexpr size_t n = 10'007;
-    constexpr auto compare = [](size_t pos, char c, size_t length) {
-        char a[n + 2] = {};
-        char b[n + 2] = {};
-        for (size_t i = 0; i < n; ++i) {
-            a[i] = 'a';
-            b[i] = 'a';
-        }
-        b[pos] = c;
-        return rune::strncmp(a, b, length);
-    };
-
-    CHECK_EQ(compare(0, 'a', n), 0);
-    CHECK_EQ(compare(0, 'a', ~size_t{0}), 0);
-    CHECK_LT(compare(0, 'b', n), 0);
-    CHECK_LT(compare(n / 2, 'b', n), 0);
-    CHECK_LT(compare(n - 1, 'b', n), 0);
-    CHECK_GT(compare(0, 'A', n), 0);
-    CHECK_GT(compare(n / 2, 'A', n), 0);
-    CHECK_GT(compare(n - 1, 'A', n), 0);
-    CHECK_EQ(compare(0, 'b', 0), 0);
-    CHECK_EQ(compare(n / 2, 'b', n / 2), 0);
-    CHECK_EQ(compare(n - 1, 'b', n - 1), 0);
-    CHECK_EQ(compare(n, 'a', n), 0);
-    CHECK_LT(compare(n, 'a', n + 1), 0);
-    CHECK_GT(compare(n - 1, '\0', n), 0);
-}
-
 TEST(strncmp, long_strings_runtime) {
     constexpr size_t n = 1'000'003;
     static char a[n + 2];

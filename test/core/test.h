@@ -6,6 +6,7 @@
 #include "core/registrar.h"
 #include "core/report.h"
 #include "core/test_case.h"
+#include <exception>
 
 #ifdef _WIN32
     #include <io.h>
@@ -43,19 +44,24 @@ inline int32_t run(const int32_t argc, const char* const argv[]) noexcept {
         options.color == detail::Options::ALWAYS
     );
 
-    /* Print the hello message */
-    puts("Start running the tests:");
-
     /* Loop through the groups */
     for (const detail::Group* group = detail::Group::Head();
          group != nullptr;
          group = group->Next()) {
+        /* Print the group name */
+         detail::prereport_group(group);
+
         /* Loop through the tests in this group */
         for (const detail::TestCase* test = group->Tests();
              test != nullptr;
              test = test->next) {
+            /* Print the test name */
+             detail::prereport_test(test);
+
             /* Run the test */
-            test->func();
+            try { test->func(); }
+            catch (const std::exception& e) { detail::report_exception(e); }
+            catch (...) { detail::report_exception(); }
 
             /* Print the test case name */
             detail::report_test(test);

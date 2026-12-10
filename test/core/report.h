@@ -3,6 +3,8 @@
 #include "core/group.h"
 #include <cstdint>
 #include <cstdio>
+#include <cxxabi.h>
+#include <exception>
 #include <source_location>
 
 namespace test::detail {
@@ -18,11 +20,18 @@ inline const char* color_reset = "";
 
 void set_color(bool color) noexcept;
 
+void prereport_group(const Group* group) noexcept;
+
 void report_group(const Group* group) noexcept;
+
+void prereport_test(const TestCase* test) noexcept;
 
 void report_test(const TestCase* test) noexcept;
 
 void report_summary() noexcept;
+
+void report_exception(const std::exception& e) noexcept;
+void report_exception() noexcept;
 
 void report_failed_expression(
     const char* macro_name,
@@ -38,6 +47,9 @@ inline void set_color(bool color) noexcept {
     }
 }
 
+inline void prereport_group(const Group* group)
+noexcept { printf("%sRun group [%s]\n", color_reset, group->name); }
+
 inline void report_group(const Group* const group) noexcept {
     printf(
         "%s[%s] %s\n%s----------------\n",
@@ -48,6 +60,9 @@ inline void report_group(const Group* const group) noexcept {
     );
     current_group_failed = false;
 }
+
+inline void prereport_test(const TestCase* test)
+noexcept { printf("%s  Run test [%s]\n", color_reset, test->name); }
 
 inline void report_test(const TestCase* const test) noexcept {
     printf(
@@ -74,6 +89,29 @@ inline void report_summary() noexcept {
     printf("%sTest run is %s",
            total_successful ? color_green : color_red,
            total_successful ? "successful" : "failed");
+}
+
+inline void report_exception(const std::exception& e) noexcept {
+    /* Set the current states */
+    current_test_failed = true;
+    current_group_failed = true;
+
+    /* Update the counter */
+    ++total_checks_failed;
+
+    printf("%s  The exception '%s' has been handled\n",
+           color_red, typeid(e).name());
+}
+
+inline void report_exception() noexcept {
+    /* Set the current states */
+    current_test_failed = true;
+    current_group_failed = true;
+
+    /* Update the counter */
+    ++total_checks_failed;
+
+    printf("%s  The unknown exception has been handled\n", color_red);
 }
 
 inline void report_failed_expression(
