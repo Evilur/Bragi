@@ -1,9 +1,8 @@
 #pragma once
 
-#include "rune/move.h"
-
-#include <cstdint>
-#include <memory>
+#include "rune/forward.h"
+#include "rune/alloc.h"
+#include "rune/memory.h"
 
 /**
  * A simple implementation of a dynamic array with variable length
@@ -12,66 +11,69 @@
 template <typename T>
 class DynamicArray final {
 public:
-    DynamicArray();
-    explicit DynamicArray(size_t capacity);
+    constexpr DynamicArray() noexcept;
+    constexpr explicit DynamicArray(size_t capacity) noexcept;
 
-    DynamicArray(const DynamicArray & other);
-    DynamicArray &operator=(const DynamicArray & other);
-    DynamicArray(DynamicArray && other) noexcept;
-    DynamicArray &operator=(DynamicArray && other) noexcept;
+    constexpr DynamicArray(const DynamicArray & other) noexcept;
+    constexpr DynamicArray &operator=(const DynamicArray & other) noexcept;
+    constexpr DynamicArray(DynamicArray && other) noexcept;
+    constexpr DynamicArray &operator=(DynamicArray && other) noexcept;
 
-    ~DynamicArray() noexcept;
-
-    [[nodiscard]]
-    operator T*() noexcept;
+    constexpr ~DynamicArray() noexcept;
 
     [[nodiscard]]
-    T* Data() noexcept;
+    constexpr operator T*() noexcept;
 
     [[nodiscard]]
-    size_t Size() const noexcept;
+    constexpr T* Data() noexcept;
 
     [[nodiscard]]
-    bool IsEmpty() const noexcept;
-
-    void Push(const T& element);
-    void Push(T&& element);
+    constexpr size_t Size() const noexcept;
 
     [[nodiscard]]
-    T& operator[](size_t index) noexcept;
+    constexpr bool IsEmpty() const noexcept;
+
+    template <typename U>
+    requires std::constructible_from<T, U&&>
+    constexpr void Push(U&& element) noexcept;
+    constexpr void Push(const T* elements, size_t size) noexcept;
+
     [[nodiscard]]
-    const T& operator[](size_t index) const noexcept;
+    constexpr T& operator[](size_t index) noexcept;
+    [[nodiscard]]
+    constexpr const T& operator[](size_t index) const noexcept;
 
 private:
-    size_t _capacity;
-    size_t _size = 0;
-    T* _array;
+    size_t m_capacity;
+    size_t m_size = 0;
+    T* m_array;
 
-    void Release() noexcept;
+    constexpr void Release() noexcept;
 
-    void Grow();
+    constexpr void Grow() noexcept;
+    constexpr void Grow(size_t capacity) noexcept;
 };
 
 template <typename T>
-inline DynamicArray<T>::DynamicArray()
-    : DynamicArray(8) { }
+constexpr DynamicArray<T>::DynamicArray()
+noexcept : DynamicArray(8) { }
 
 template <typename T>
-inline DynamicArray<T>::DynamicArray(const size_t capacity)
-    : _capacity(capacity),
-    _array((T*)::operator new(sizeof(T) * capacity)) { }
+constexpr DynamicArray<T>::DynamicArray(const size_t capacity) noexcept
+: m_capacity(capacity), m_array(rune::malloc<T>(capacity)) { }
 
 template <typename T>
-inline DynamicArray<T>::DynamicArray(const DynamicArray& other)
-    : DynamicArray(other._capacity) {
-    /* Copy copy elements to the array */
-    std::uninitialized_copy(other._array, other._array + other._size, _array);
-    _size = other._size;
+constexpr DynamicArray<T>::DynamicArray(const DynamicArray& other)
+noexcept : DynamicArray(other.m_capacity) {
+    std::uninitialized_copy(
+        other.m_array, other.m_array + other.m_size, m_array
+    );
+    m_size = other.m_size;
 }
 
 template <typename T>
-inline DynamicArray<T>&
-DynamicArray<T>::operator=(const DynamicArray& other) {
+constexpr DynamicArray<T>&
+DynamicArray<T>::operator=(const DynamicArray& other) noexcept {
     /* Check for the self-assignment */
     if (this == &other) return *this;
 
@@ -80,18 +82,14 @@ DynamicArray<T>::operator=(const DynamicArray& other) {
 }
 
 template <typename T>
-inline DynamicArray<T>::DynamicArray(DynamicArray&& other) noexcept
-    : _capacity(other._capacity),
-    _size(other._size),
-    _array(other._array) {
-    /* Null the other'size_t values */
-    other._capacity = 0;
-    other._size = 0;
-    other._array = nullptr;
-}
+constexpr DynamicArray<T>::DynamicArray(DynamicArray&& other)
+noexcept : m_capacity(other.m_capacity),
+    m_size(other.m_size),
+    m_array(other.m_array)
+{ other.m_array = nullptr; }
 
 template <typename T>
-inline DynamicArray<T>&
+constexpr DynamicArray<T>&
 DynamicArray<T>::operator=(DynamicArray&& other) noexcept {
     /* Check for the self-assignment */
     if (this == &other) return *this;
@@ -100,84 +98,101 @@ DynamicArray<T>::operator=(DynamicArray&& other) noexcept {
     Release();
 
     /* Move the values from the other object */
-    _capacity = other._capacity;
-    _size = other._size;
-    _array = other._array;
+    m_capacity = other.m_capacity;
+    m_size = other.m_size;
+    m_array = other.m_array;
 
-    /* Null the other'size_t values */
-    other._capacity = 0;
-    other._size = 0;
-    other._array = nullptr;
+    /* Null the other's value */
+    other.m_array = nullptr;
 
     /* Return *this */
     return *this;
 }
 
 template <typename T>
-inline DynamicArray<T>::~DynamicArray()
+constexpr DynamicArray<T>::~DynamicArray()
 noexcept { Release(); }
 
 template <typename T>
-inline T* DynamicArray<T>::Data() noexcept { return _array; }
+constexpr T* DynamicArray<T>::Data() noexcept { return m_array; }
 
 template <typename T>
-inline size_t DynamicArray<T>::Size() const
-noexcept { return _size; }
+constexpr size_t DynamicArray<T>::Size() const
+noexcept { return m_size; }
 
 template <typename T>
-inline bool DynamicArray<T>::IsEmpty() const
-noexcept { return _size < 1; }
+constexpr bool DynamicArray<T>::IsEmpty() const
+noexcept { return m_size < 1; }
 
 template <typename T>
-inline void DynamicArray<T>::Push(const T& element) {
+template <typename U>
+requires std::constructible_from<T, U&&>
+constexpr void DynamicArray<T>::Push(U&& element) noexcept{
     /* Check for a free space */
-    if (_size == _capacity) Grow();
+    if (m_size == m_capacity) Grow();
 
     /* Push the element to the array and increase the size */
-    ::new (_array + _size) T(element);
-    ++_size;
+    if constexpr (std::is_trivially_copyable_v<T>)
+        m_array[m_size] = rune::forward<U>(element);
+    else
+        new (m_array + m_size) T(rune::forward<U>(element));
+
+    /* Update the size */
+    ++m_size;
 }
 
 template <typename T>
-inline void DynamicArray<T>::Push(T&& element) {
+constexpr void DynamicArray<T>::Push(
+    const T* const elements, const size_t size
+) noexcept {
     /* Check for a free space */
-    if (_size == _capacity) Grow();
+    const size_t free_space = m_capacity - m_size;
+    if (free_space < size) Grow(m_size + size);
 
-    /* Push the element to the array and increase the size */
-    ::new (_array + _size) T(rune::move(element));
-    ++_size;
+    /* Copy elements to the array */
+    if constexpr (std::is_trivially_copyable_v<T>)
+        rune::memcpy(m_array + m_size, elements, size * sizeof(T));
+    else {
+        const T* const array_ptr = m_array + m_size;
+        for (size_t i = 0; i < size; ++i)
+            new (array_ptr + i) T(elements[i]);
+    }
+
+    /* Increase the size */
+    m_size += size;
 }
 
 template <typename T>
-inline T& DynamicArray<T>::operator[](const size_t index)
-noexcept { return _array[index]; }
+constexpr T& DynamicArray<T>::operator[](const size_t index)
+noexcept { return m_array[index]; }
 
 template <typename T>
-inline const T& DynamicArray<T>::operator[](const size_t index)
-const noexcept { return _array[index]; }
+constexpr const T& DynamicArray<T>::operator[](const size_t index)
+const noexcept { return m_array[index]; }
 
 template <typename T>
-inline DynamicArray<T>::operator T*() noexcept { return _array; }
+constexpr DynamicArray<T>::operator T*() noexcept { return m_array; }
 
 template <typename T>
-inline void DynamicArray<T>::Release() noexcept {
-    std::destroy(_array, _array + _size);
-    ::operator delete(_array);
+constexpr void DynamicArray<T>::Release() noexcept {
+    rune::destroy(m_array, m_size);
+    rune::free(m_array, m_capacity);
 }
 
 template <typename T>
-inline void DynamicArray<T>::Grow() {
+constexpr void DynamicArray<T>::Grow() noexcept {
     /* Calculate the new capacity */
-    const size_t new_capacity = _capacity < 1 ? 8 : _capacity * 2;
+    m_capacity = m_capacity < 1 ? 8 : m_capacity * 2;
 
     /* Create a new array with the new capacity, and update the capacity */
-    T* new_array = (T*)::operator new(sizeof(T) * new_capacity);
-    _capacity = new_capacity;
+    m_array = rune::realloc<T>(m_array, m_capacity);
+}
 
-    /* Copy the old array to the new one */
-    std::uninitialized_move(_array, _array + _size, new_array);
+template <typename T>
+constexpr void DynamicArray<T>::Grow(size_t capacity) noexcept {
+    /* Update the capacity */
+    m_capacity = capacity;
 
-    /* Free the memory and replace the old array with the new one */
-    Release();
-    _array = new_array;
+    /* Create a new array with the new capacity, and update the capacity */
+    m_array = rune::realloc<T>(m_array, m_capacity);
 }

@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <iterator>
 
 namespace rune {
 
@@ -106,12 +105,6 @@ constexpr T* memcpy(
     T* x1, const T* x2, size_t size
 ) noexcept {
     if consteval {
-        static_assert(
-            std::is_same_v<std::remove_const_t<T>, char> ||
-            std::is_same_v<std::remove_const_t<T>, signed char> ||
-            std::is_same_v<std::remove_const_t<T>, unsigned char>,
-            "In constexpr constext the T must be a byte buffer"
-        );
         for (; size > 0; --size, ++x1, ++x2)
             *x1 = *x2;
         return x1;
