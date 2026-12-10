@@ -19,11 +19,12 @@ struct TestCase final {
     const uint32_t line;
     void (*const func)();
     TestCase *next = nullptr;
-} __attribute__((aligned(64)));
+};
 
 inline TestCase::TestCase(
-    const char* const name_, const char* const file_,
-    const uint32_t line_, void (*const func_)()
-) noexcept : name(name_), file(file_), line(line_), func(func_) { }
+    const char* const test_name, const char* const test_file,
+    const uint32_t test_line, void (*const test_func)()
+) noexcept : name(test_name), file(test_file),
+    line(test_line), func(test_func) { }
 
 } // namespace test::detail

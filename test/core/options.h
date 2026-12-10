@@ -18,7 +18,7 @@ struct Options {
     enum : uint8_t { AUTO, ALWAYS, NEVER } color = AUTO;
     const char* filter  = nullptr;
     const char* error   = nullptr;
-} __attribute__((aligned(32)));
+};
 
 Options parse_args(int32_t argc, const char* const argv[]);
 
