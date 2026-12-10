@@ -53,23 +53,39 @@ constexpr size_t strnlen(const char* string, size_t length) noexcept;
 
 template <typename T>
 requires (
-    std::is_same_v<T, const signed char> ||
-    std::is_same_v<T, signed char> ||
-    std::is_same_v<T, const unsigned char> ||
-    std::is_same_v<T, unsigned char>
+    std::is_same_v<std::remove_const_t<T>, unsigned char> ||
+    std::is_same_v<std::remove_const_t<T>, signed char> ||
+    std::is_same_v<std::remove_const_t<T>, char>
 )
 [[nodiscard]]
-constexpr T* strchr(T* string, unsigned char c) noexcept;
+constexpr T* strchr(T* string, T c) noexcept;
 
 template <typename T>
 requires (
-    std::is_same_v<T, const signed char> ||
-    std::is_same_v<T, signed char> ||
-    std::is_same_v<T, const unsigned char> ||
-    std::is_same_v<T, unsigned char>
+    std::is_same_v<std::remove_const_t<T>, unsigned char> ||
+    std::is_same_v<std::remove_const_t<T>, signed char> ||
+    std::is_same_v<std::remove_const_t<T>, char>
 )
 [[nodiscard]]
-constexpr T* strnchr(T* string, size_t length, unsigned char c) noexcept;
+constexpr T* strnchr(T* string, size_t length, T c) noexcept;
+
+template <typename T, size_t N>
+requires (
+    std::is_same_v<std::remove_const_t<T>, unsigned char> ||
+    std::is_same_v<std::remove_const_t<T>, signed char> ||
+    std::is_same_v<std::remove_const_t<T>, char>
+)
+[[nodiscard]]
+constexpr T* strpbrk(T* string, const char (&brk)[N]) noexcept;
+
+template <typename T, size_t N>
+requires (
+    std::is_same_v<std::remove_const_t<T>, unsigned char> ||
+    std::is_same_v<std::remove_const_t<T>, signed char> ||
+    std::is_same_v<std::remove_const_t<T>, char>
+)
+[[nodiscard]]
+constexpr T* strnpbrk(T* string, size_t length, const char (&brk)[N]) noexcept;
 
 template <typename T>
 [[nodiscard]]
@@ -295,12 +311,11 @@ noexcept {
 
 template <typename T>
 requires (
-    std::is_same_v<T, const signed char*> ||
-    std::is_same_v<T, signed char*> ||
-    std::is_same_v<T, const unsigned char*> ||
-    std::is_same_v<T, unsigned char*>
+    std::is_same_v<std::remove_const_t<T>, unsigned char> ||
+    std::is_same_v<std::remove_const_t<T>, signed char> ||
+    std::is_same_v<std::remove_const_t<T>, char>
 )
-constexpr T* strchr(T* string, const char c) noexcept {
+constexpr T* strchr(T* string, const T c) noexcept {
     if consteval {
         for (;; ++string) {
             if (*string == c) return string;
@@ -315,12 +330,11 @@ constexpr T* strchr(T* string, const char c) noexcept {
 
 template <typename T>
 requires (
-    std::is_same_v<T, const signed char*> ||
-    std::is_same_v<T, signed char*> ||
-    std::is_same_v<T, const unsigned char*> ||
-    std::is_same_v<T, unsigned char*>
+    std::is_same_v<std::remove_const_t<T>, unsigned char> ||
+    std::is_same_v<std::remove_const_t<T>, signed char> ||
+    std::is_same_v<std::remove_const_t<T>, char>
 )
-constexpr T* strnchr(T* string, size_t length, const char c) noexcept {
+constexpr T* strnchr(T* string, size_t length, const T c) noexcept {
     if consteval {
         for (; length > 0; ++string, --length) {
             if (*string == c) return string;
@@ -331,6 +345,50 @@ constexpr T* strnchr(T* string, size_t length, const char c) noexcept {
         return detail::find_chr<T, detail::OperationType::STRING, false>(
             string, c, length
         );
+    }
+}
+
+template <typename T, size_t N>
+requires (
+    std::is_same_v<std::remove_const_t<T>, unsigned char> ||
+    std::is_same_v<std::remove_const_t<T>, signed char> ||
+    std::is_same_v<std::remove_const_t<T>, char>
+)
+constexpr T* strpbrk(T* string, const char (&brk)[N]) noexcept {
+    if consteval {
+        for (;; ++string) {
+            if (*string == '\0') return nullptr;
+            for (size_t i = 0; i < N && brk[i] != '\0'; ++i)
+                if (*string == brk[i])
+                    return string;
+        }
+    } else {
+        return detail::find_brk<
+            T, N, detail::OperationType::STRING, true
+        >(string, brk);
+    }
+}
+
+template <typename T, size_t N>
+requires (
+    std::is_same_v<std::remove_const_t<T>, unsigned char> ||
+    std::is_same_v<std::remove_const_t<T>, signed char> ||
+    std::is_same_v<std::remove_const_t<T>, char>
+)
+constexpr T* strnpbrk(T* string, size_t length, const char (&brk)[N])
+noexcept {
+    if consteval {
+        for (; length > 0; ++string, --length) {
+            if (*string == '\0') return nullptr;
+            for (size_t i = 0; i < N && brk[i] != '\0'; ++i)
+                if (*string == brk[i])
+                    return string;
+        }
+        return nullptr;
+    } else {
+        return detail::find_brk<
+            T, N, detail::OperationType::STRING, false
+        >(string, brk, length);
     }
 }
 

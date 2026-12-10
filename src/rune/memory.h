@@ -20,6 +20,10 @@ template <typename T>
 [[nodiscard]]
 constexpr T* memchr(T* buffer, size_t size, unsigned char c) noexcept;
 
+template <typename T, size_t N>
+[[nodiscard]]
+constexpr T* mempbrk(T* buffer, size_t size, const char (&brk)[N]) noexcept;
+
 template <typename T>
 constexpr T* memcpy(T* x1, const T* x2, size_t size) noexcept;
 
@@ -77,6 +81,23 @@ constexpr T* memchr(T* buffer, size_t size, unsigned char c) noexcept {
         return detail::find_chr<
             T, detail::OperationType::MEMORY, false
         >(buffer, c, size);
+    }
+}
+
+template <typename T, size_t N>
+constexpr T* mempbrk(T* buffer, size_t size, const char (&brk)[N])
+noexcept {
+    if consteval {
+        for (; size > 0; ++buffer, --size) {
+            for (size_t i = 0; i < N && brk[i] != '\0'; ++i)
+                if (*buffer == brk[i])
+                    return buffer;
+        }
+        return nullptr;
+    } else {
+        return detail::find_brk<
+            T, N, detail::OperationType::MEMORY, false
+        >(buffer, brk, size);
     }
 }
 

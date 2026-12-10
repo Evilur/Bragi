@@ -8,6 +8,8 @@ int main() {
     /* Bind the 'on_terminate' handler */
     std::set_terminate(on_terminate);
 
+
+
 #if 0
     HttpClient client("google.com", "/", "GET");
     client.Flush();
