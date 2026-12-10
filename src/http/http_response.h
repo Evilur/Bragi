@@ -576,7 +576,7 @@ HttpResponse::HeadersToLower(
     }
 
     /* Return the result */
-    return entries;
+    return rune::move(entries);
 }
 
 inline constexpr RadixTree<HttpResponse::Header> HttpResponse::m_headers {

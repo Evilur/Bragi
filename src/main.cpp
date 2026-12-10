@@ -31,7 +31,7 @@ int main() {
 
     char penis[2048];
     const size_t sz = client.Read(penis, sizeof(penis));
-    INFO_LOG("Read %u bytes from the client", sz);
+    INFO_LOG("Read %lu bytes from the client", sz);
     (void)fwrite("\033[0m", 1, sizeof("\033[0m") - 1, stdout);
     (void)fwrite(penis, 1, sz, stdout);
     (void)fflush(stdout);

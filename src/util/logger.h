@@ -65,10 +65,11 @@ enum class LogLevel : uint8_t {
     FATAL_LEVEL
 };
 
+template <typename... Args, size_t N>
 void Log(
     FILE* stream, LogLevel log_level,
-    const char* format, ...
-) __attribute__((format(printf, 3, 4)));
+    const char (&format)[N], Args... args
+) noexcept;
 
 constexpr const char* const COLOR_CODE_STR[] = {
     "\033[0m", "\033[35m", "\033[34m", "\033[33m", "\033[31m", "\033[31m"
@@ -78,32 +79,33 @@ constexpr const char* const LOG_LEVEL_STR[] = {
     "Trace: ", "Debug: ", "Info:  ", "Warn:  ", "Error: ", "Fatal: "
 };
 
+template <typename... Args, size_t N>
 inline void Log(
     FILE* const stream, const LogLevel log_level,
-    const char* const format, ...
-) {
+    const char (&format)[N], Args... args
+) noexcept {
     /* Get current time */
     constexpr int32_t time_buffer_size = 20;
     char time_buffer[time_buffer_size];
     const time_t current_time = time(nullptr);
     const tm* const time_info = localtime(&current_time);
-    strftime(time_buffer, sizeof(time_buffer),
-             "%Y.%m.%d %H:%M:%S", time_info);
+    (void)strftime(time_buffer, sizeof(time_buffer),
+                   "%Y.%m.%d %H:%M:%S", time_info);
 
     /* Print the prefix */
-    fprintf(stream, "%s[%s] %s",
-            COLOR_CODE_STR[(uint32_t)log_level],
-            time_buffer,
-            LOG_LEVEL_STR[(uint32_t)log_level]);
+    (void)fprintf(stream, "%s[%s] %s",
+                  COLOR_CODE_STR[(uint32_t)log_level],
+                  time_buffer,
+                  LOG_LEVEL_STR[(uint32_t)log_level]);
 
     /* Print the message */
-    va_list args;
-    va_start(args, format);
-    vfprintf(stream, format, args);
-    va_end(args);
+    if constexpr (sizeof...(Args) == 0)
+        (void)fputs(format, stream);
+    else
+        (void)fprintf(stream, format, args...);
 
     /* Print a new line char */
-    fputc('\n', stream);
+    (void)fputc('\n', stream);
 }
 
-} // namespace logger
+}  // namespace logger::detail

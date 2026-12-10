@@ -62,7 +62,7 @@ constexpr T stoi(
         if (c >= '0' && c <= '9') digit = c - '0';
         else if constexpr (Base == 16) {
             c |= 0x20u;
-            if (c >= 'a' && c <= 'f') digit = c - 'a' + 10;
+            if (c >= 'a' && c <= 'f') digit = uint8_t(c - 'a' + 10u);
             else break;
         } else break;
 
@@ -73,7 +73,7 @@ constexpr T stoi(
         }
 
         /* Update the result */
-        result = (result * Base) + digit;
+        result = T((result * Base) + digit);
     }
 
     /* If the value is negative */

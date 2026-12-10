@@ -47,16 +47,16 @@ public:
     constexpr bool Get(uint8_t index) const noexcept;
 
     [[nodiscard]]
-    constexpr size_t CountOnesLeft() const noexcept;
+    constexpr uint32_t CountOnesLeft() const noexcept;
 
     [[nodiscard]]
-    constexpr size_t CountOnesRight() const noexcept;
+    constexpr uint32_t CountOnesRight() const noexcept;
 
     [[nodiscard]]
-    constexpr size_t CountZeroesLeft() const noexcept;
+    constexpr uint32_t CountZeroesLeft() const noexcept;
 
     [[nodiscard]]
-    constexpr size_t CountZeroesRight() const noexcept;
+    constexpr uint32_t CountZeroesRight() const noexcept;
 
     constexpr void Set(uint8_t index) noexcept;
 
@@ -123,20 +123,20 @@ constexpr bool Bitmask<T>::Get(const uint8_t index) const
 noexcept { return (_mask & (1u << index)) > 0; }
 
 template <typename T>
-constexpr size_t Bitmask<T>::CountOnesLeft() const
-noexcept { return (size_t)std::countl_one(_mask); }
+constexpr uint32_t Bitmask<T>::CountOnesLeft() const
+noexcept { return (uint32_t)std::countl_one(_mask); }
 
 template <typename T>
-constexpr size_t Bitmask<T>::CountOnesRight() const
-noexcept { return (size_t)std::countr_one(_mask); }
+constexpr uint32_t Bitmask<T>::CountOnesRight() const
+noexcept { return (uint32_t)std::countr_one(_mask); }
 
 template <typename T>
-constexpr size_t Bitmask<T>::CountZeroesLeft() const
-noexcept { return (size_t)std::countl_zero(_mask); }
+constexpr uint32_t Bitmask<T>::CountZeroesLeft() const
+noexcept { return (uint32_t)std::countl_zero(_mask); }
 
 template <typename T>
-constexpr size_t Bitmask<T>::CountZeroesRight() const
-noexcept { return (size_t)std::countr_zero(_mask); }
+constexpr uint32_t Bitmask<T>::CountZeroesRight() const
+noexcept { return (uint32_t)std::countr_zero(_mask); }
 
 template <typename T>
 constexpr void Bitmask<T>::Set(const uint8_t index)

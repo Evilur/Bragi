@@ -88,9 +88,9 @@ private:
     size_t _length;
 
 public:
-    template<typename... Args>
+    template<typename... Args, size_t N>
     [[nodiscard]]
-    static String Format(const char* format, Args... args) noexcept;
+    static String Format(const char (&format)[N], Args... args) noexcept;
 };
 
 constexpr String::String() noexcept : _string(nullptr), _length(0) { }
@@ -245,11 +245,13 @@ constexpr void String::ToUpper() noexcept {
 
 constexpr const char* String::CStr() const noexcept { return _string; }
 
-template <typename... Args>
+template <typename... Args, size_t N>
 inline String String::Format(
-    const char* const format, Args... args
+    const char (&format)[N], Args... args
 ) noexcept {
-    String result(snprintf(nullptr, 0, format, args...));
-    sprintf(result._string, format, args...);
+    ssize_t size = snprintf(nullptr, 0, format, args...);
+    if (size < 0) return "Format error";
+    String result((size_t)size);
+    snprintf(result._string, (size_t)size + 1, format, args...);
     return result;
 }
