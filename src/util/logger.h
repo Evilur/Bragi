@@ -65,10 +65,10 @@ enum class LogLevel : uint8_t {
     FATAL_LEVEL
 };
 
-template <typename... Args, size_t N>
+template <typename... Args>
 void Log(
     FILE* stream, LogLevel log_level,
-    const char (&format)[N], Args... args
+    const char* format, Args... args
 ) noexcept;
 
 constexpr const char* const COLOR_CODE_STR[] = {
@@ -79,10 +79,10 @@ constexpr const char* const LOG_LEVEL_STR[] = {
     "Trace: ", "Debug: ", "Info:  ", "Warn:  ", "Error: ", "Fatal: "
 };
 
-template <typename... Args, size_t N>
+template <typename... Args>
 inline void Log(
     FILE* const stream, const LogLevel log_level,
-    const char (&format)[N], Args... args
+    const char* format, Args... args
 ) noexcept {
     /* Get current time */
     constexpr int32_t time_buffer_size = 20;

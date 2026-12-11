@@ -22,9 +22,6 @@ public:
     constexpr ~DynamicArray() noexcept;
 
     [[nodiscard]]
-    constexpr operator T*() noexcept;
-
-    [[nodiscard]]
     constexpr T* Data() noexcept;
 
     [[nodiscard]]
@@ -51,7 +48,7 @@ private:
     constexpr void Release() noexcept;
 
     constexpr void Grow() noexcept;
-    constexpr void Grow(size_t capacity) noexcept;
+    constexpr void Grow(size_t min_capacity) noexcept;
 };
 
 template <typename T>
@@ -151,7 +148,7 @@ constexpr void DynamicArray<T>::Push(
 
     /* Copy elements to the array */
     if constexpr (std::is_trivially_copyable_v<T>)
-        rune::memcpy(m_array + m_size, elements, size * sizeof(T));
+        memcpy(m_array + m_size, elements, size * sizeof(T));
     else {
         const T* const array_ptr = m_array + m_size;
         for (size_t i = 0; i < size; ++i)
@@ -171,9 +168,6 @@ constexpr const T& DynamicArray<T>::operator[](const size_t index)
 const noexcept { return m_array[index]; }
 
 template <typename T>
-constexpr DynamicArray<T>::operator T*() noexcept { return m_array; }
-
-template <typename T>
 constexpr void DynamicArray<T>::Release() noexcept {
     rune::destroy(m_array, m_size);
     rune::free(m_array, m_capacity);
@@ -189,9 +183,13 @@ constexpr void DynamicArray<T>::Grow() noexcept {
 }
 
 template <typename T>
-constexpr void DynamicArray<T>::Grow(size_t capacity) noexcept {
+constexpr void DynamicArray<T>::Grow(size_t min_capacity) noexcept {
+    /* Check for the new capacity */
+    assert(m_capacity < min_capacity);
+
     /* Update the capacity */
-    m_capacity = capacity;
+    while (m_capacity < min_capacity)
+        m_capacity *= 2;
 
     /* Create a new array with the new capacity, and update the capacity */
     m_array = rune::realloc<T>(m_array, m_capacity);

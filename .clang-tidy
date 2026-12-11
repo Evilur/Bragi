@@ -218,9 +218,9 @@ CheckOptions:
   readability-identifier-naming.StaticVariablePrefix: ''
   readability-identifier-naming.StaticVariableSuffix: ''
 
-  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.StructCase: lower_case
   readability-identifier-naming.StructPrefix: ''
-  readability-identifier-naming.StructSuffix: ''
+  readability-identifier-naming.StructSuffix: '_t'
 
   readability-identifier-naming.TemplateParameterCase: CamelCase
   readability-identifier-naming.TemplateParameterPrefix: ''

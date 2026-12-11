@@ -3,6 +3,7 @@
 #include "rune/detail/compare.h"
 #include "rune/detail/find.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -24,10 +25,7 @@ template <typename T, size_t N>
 constexpr T* mempbrk(T* buffer, size_t size, const char (&brk)[N]) noexcept;
 
 template <typename T>
-constexpr T* memcpy(T* x1, const T* x2, size_t size) noexcept;
-
-template <typename T>
-constexpr T* copy(const T* x1, const T* x2, size_t size) noexcept;
+constexpr T* copy(T* dest, const T* src, size_t size) noexcept;
 
 /********************/
 /** Initializations */
@@ -101,23 +99,12 @@ noexcept {
 }
 
 template <typename T>
-constexpr T* memcpy(
-    T* x1, const T* x2, size_t size
-) noexcept {
+constexpr T* copy(T* dest, const T* src, size_t size) noexcept {
     if consteval {
-        for (; size > 0; --size, ++x1, ++x2)
-            *x1 = *x2;
-        return x1;
-    } else { return (T*)std::memcpy(x1, x2, size); }
-}
-
-template <typename T>
-constexpr T* copy(const T* x1, const T* x2, size_t size) noexcept {
-    if consteval {
-        for (; size > 0; --size, ++x1, ++x2)
-            *x1 = *x2;
-        return x1;
-    } else { return std::copy_n(x2, size, x1); }
+        for (; size > 0; --size, ++dest, ++src)
+            *dest = *src;
+        return dest;
+    } else { return std::copy_n(src, size, dest); }
 }
 
 } // namespace rune

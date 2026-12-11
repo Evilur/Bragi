@@ -1,13 +1,16 @@
-#include "type/dynamic_array.h"
-#include "util/logger.h"
+#include "rune/format.h"
 
 #include <exception>
 
-static inline void on_terminate();
+static inline void on_terminate() noexcept;
 
 int main() {
     /* Bind the 'on_terminate' handler */
     std::set_terminate(on_terminate);
+
+    rune::printf<"{}int: {}\ndummy: {{}}\nfloat: {}{}">(
+        "start", 123, 14.88, "end"
+    );
 
     return 0;
 #if 0
@@ -52,9 +55,10 @@ int main() {
 #endif
 }
 
-static void on_terminate() {
+static void on_terminate() noexcept {
+#if 0
     /* Get the current exception */
-    std::exception_ptr exception = std::current_exception();
+    const std::exception_ptr exception = std::current_exception();
 
     /* If there is no current exceptions */
     if (!exception)
@@ -67,6 +71,7 @@ static void on_terminate() {
         FATAL_LOG("Unhandled exception of type '%s':\n%s",
                   typeid(e).name(), e.what());
     } catch (...) { FATAL_LOG("Unhandled unknown exception"); }
+#endif
 }
 
 #if 0

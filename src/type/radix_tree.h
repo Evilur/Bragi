@@ -1,8 +1,9 @@
 #pragma once
 
 #include "type/queue.h"
+#include "rune/life_time.h"
+#include "rune/string.h"
 #include "type/key_value_pair.h"
-#include "type/string.h"
 #include "util/class_traits.h"
 
 #include <cassert>
@@ -15,10 +16,9 @@
  * A compile-time Radix (Compressed) Tree implementation
  * @author Evilur <the.evilur@gmail.com>
  */
-template <typename T = void>
+template <typename T = void, LifeTime L = LifeTime::TRASIENT>
 class RadixTree final {
-private:
-    using NextCharFunc = char (*)(const char*&);
+    using next_char_func_t = char (*)(const char*&);
 
     [[nodiscard]]
     static constexpr char NextChar(const char*& key) noexcept;
@@ -33,34 +33,34 @@ public:
 
     constexpr ~RadixTree() noexcept = default;
 
-    template <NextCharFunc NextChar = NextChar>
+    template <next_char_func_t NextChar = NextChar>
     [[nodiscard]]
     constexpr const T* Get(const char* key) const noexcept;
 
-    template <NextCharFunc NextChar = NextChar>
+    template <next_char_func_t NextChar = NextChar>
     [[nodiscard]]
     constexpr const T* Get(const char* key, size_t len) const noexcept;
 
 private:
-    struct Node {
+    struct node_t {
         const char* label = nullptr;
-        size_t first_child = 0;
-        uint16_t childs_num = 0;
-        bool is_terminal = false;
-        size_t value_index = 0;
+        size_t firstChild = 0;
+        uint16_t childsNum = 0;
+        bool isTerminal = false;
+        size_t valueIndex = 0;
     };
 
-    const T* _values;
-    const Node* _nodes;
+    const T* m_values;
+    const node_t* m_nodes;
 };
 
-template <typename T>
-constexpr char RadixTree<T>::NextChar(const char*& key)
+template <typename T, LifeTime L>
+constexpr char RadixTree<T, L>::NextChar(const char*& key)
 noexcept { return *key++; }
 
-template <typename T>
+template <typename T, LifeTime L>
 template <size_t N>
-consteval RadixTree<T>::RadixTree(
+consteval RadixTree<T, L>::RadixTree(
     const KeyValuePair<const char*, T> (&entries)[N]
 ) noexcept {
     static_assert(N > 0, "RadixTrie must contain at least one entry");
@@ -98,11 +98,11 @@ consteval RadixTree<T>::RadixTree(
 
     /* An array to store the nodes to make
      * The static array from it in the future */
-    Node nodes[2 * N] { };
+    node_t nodes[2 * N] { };
     size_t nodes_num = 1;
 
     /* A node waiting to be built. Lives only during the construction */
-    struct Task {
+    struct task_t {
         size_t node_index = 0;
         size_t lo = 0;
         size_t hi = 0;
@@ -112,15 +112,15 @@ consteval RadixTree<T>::RadixTree(
     /* The queue of nodes to build. Capacity N is enough: queued nodes
      * are never ancestors of each other, so their key ranges
      * are disjoint and non-empty */
-    Queue<Task, N> queue;
-    queue.Push(Task{ 0, 0, N, 0 });
+    Queue<task_t, N> queue;
+    queue.Push(task_t{ 0, 0, N, 0 });
 
     /* BFS: take a node, build it, push its children to the queue.
      * Ends when there are no unbuilt nodes left */
     while (!queue.IsEmpty()) {
         /* Take the next node and unpack its task */
-        const Task task = queue.Pop();
-        Node& node = nodes[task.node_index];
+        const task_t task = queue.Pop();
+        node_t& node = nodes[task.node_index];
 
         /* Get the values from the task */
         size_t lo = task.lo;
@@ -148,7 +148,7 @@ consteval RadixTree<T>::RadixTree(
 
         /* All the children are created in the loop below without nested
          * processing, so they are contiguous in _nodes */
-        node.first_child = nodes_num;
+        node.firstChild = nodes_num;
         size_t groups = 0;
 
         /* One iteration = one group of keys = one child */
@@ -173,7 +173,7 @@ consteval RadixTree<T>::RadixTree(
              * by the label length */
             nodes[nodes_num].label =
                 std::define_static_string(std::span(string1, len));
-            queue.Push(Task{ nodes_num, lo, end, depth + len });
+            queue.Push(task_t{ nodes_num, lo, end, depth + len });
 
             /* Update the values */
             ++nodes_num;
@@ -188,18 +188,18 @@ consteval RadixTree<T>::RadixTree(
     }
 
     /* Save static arrays of Nodes and Values */
-    _values = std::define_static_array(values).data();
-    _nodes  = std::define_static_array(std::span(nodes, nodes_num)).data();
+    m_values = std::define_static_array(values).data();
+    m_nodes  = std::define_static_array(std::span(nodes, nodes_num)).data();
 }
 
-template <typename T>
-template <RadixTree<T>::NextCharFunc FNextChar>
-constexpr const T* RadixTree<T>::Get(const char* key) const noexcept {
+template <typename T, LifeTime L>
+template <RadixTree<T, L>::next_char_func_t FNextChar>
+constexpr const T* RadixTree<T, L>::Get(const char* key) const noexcept {
     /* A null key can never match anything */
     assert(key != nullptr && "nullptr key can't match anything");
 
     /* Start from the root. It has an empty label and consumes no chars */
-    const Node* node = _nodes;
+    const node_t* node = m_nodes;
     char key_chr = FNextChar(key);
 
     /* Descend one node per iteration, consuming the label of the node
@@ -210,16 +210,16 @@ constexpr const T* RadixTree<T>::Get(const char* key) const noexcept {
         /* The whole key has been consumed. It exists in the tree
          * only if the current node is terminal */
         if (key_chr == '\0')
-            return node->is_terminal ? &_values[node->value_index] : nullptr;
+            return node->is_terminal ? &m_values[node->value_index] : nullptr;
 
         /* --- Child search --- */
 
         /* The children are contiguous in _nodes and sorted by the first
          * char of their labels (compared as unsigned, same as in StrCmp).
          * All the first chars are distinct, so a binary search is enough */
-        const Node* const children = _nodes + node->first_child;
+        const node_t* const children = m_nodes + node->firstChild;
         const unsigned char chr = (unsigned char)key_chr;
-        const Node* next = nullptr;
+        const node_t* next = nullptr;
 
         size_t left = 0;
         size_t right = node->childs_num;
@@ -261,27 +261,27 @@ constexpr const T* RadixTree<T>::Get(const char* key) const noexcept {
     }
 }
 
-template <typename T>
-template <RadixTree<T>::NextCharFunc FNextChar>
-constexpr const T* RadixTree<T>::Get(
+template <typename T, LifeTime L>
+template <RadixTree<T, L>::next_char_func_t FNextChar>
+constexpr const T* RadixTree<T, L>::Get(
     const char* key, size_t len
 ) const noexcept {
     assert(key != nullptr && "nullptr key can't match anything");
 
-    const Node* node = _nodes;
+    const node_t* node = m_nodes;
     char key_chr = len > 0 ? FNextChar(key) : '\0';
 
     for (;;) {
         /* --- Key end check --- */
 
         if (len == 0 || key_chr == '\0')
-            return node->is_terminal ? &_values[node->value_index] : nullptr;
+            return node->is_terminal ? &m_values[node->value_index] : nullptr;
 
         /* --- Child search --- */
 
-        const Node* const children = _nodes + node->first_child;
+        const node_t* const children = m_nodes + node->firstChild;
         const unsigned char chr = (unsigned char)key_chr;
-        const Node* next = nullptr;
+        const node_t* next = nullptr;
 
         size_t left = 0;
         size_t right = node->childs_num;

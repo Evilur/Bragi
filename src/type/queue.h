@@ -1,5 +1,7 @@
 #pragma once
 
+#include "rune/forward.h"
+#include "rune/move.h"
 #include "util/class_traits.h"
 
 #include <cstddef>
@@ -19,9 +21,8 @@ public:
 
     ~Queue() noexcept = default;
 
-    constexpr void Push(const T& value) noexcept;
-
-    constexpr void Push(T&& value) noexcept;
+    template <typename U>
+    constexpr void Push(U&& value) noexcept;
 
     [[nodiscard]]
     constexpr T Pop() noexcept;
@@ -38,77 +39,63 @@ public:
     constexpr bool IsFull() const noexcept;
 
 private:
-    T _data[N] { };
-    size_t _head = 0;
-    size_t _tail = 0;
-    size_t _size = 0;
+    T m_data[N] { };
+    size_t m_head = 0;
+    size_t m_tail = 0;
+    size_t m_size = 0;
 };
 
 template <typename T, size_t N>
-inline constexpr void Queue<T, N>::Push(const T& value) noexcept {
-    assert(!IsFull());
-
-    /* Set the new value */
-    _data[_tail] = value;
-
-    /* Increase the size */
-    ++_size;
-
-    /* Update the tail */
-    ++_tail;
-    if (_tail == N) _tail = 0;
-}
-
-template <typename T, size_t N>
-inline constexpr void Queue<T, N>::Push(T&& value) noexcept {
+template <typename U>
+constexpr void Queue<T, N>::Push(U&& value) noexcept {
     assert(!IsFull() && "There is no free space in the queue to push");
 
     /* Set the new value */
-    _data[_tail] = rune::move(value);
+    m_data[m_tail] = rune::forward(value);
 
     /* Increase the size */
-    ++_size;
+    ++m_size;
 
     /* Update the tail */
-    ++_tail;
-    if (_tail == N) _tail = 0;
+    ++m_tail;
+    if (m_tail == N) m_tail = 0;
 }
 
 template <typename T, size_t N>
-inline constexpr T Queue<T, N>::Pop() noexcept {
+constexpr T Queue<T, N>::Pop() noexcept {
     assert(!IsEmpty() && "The queue has no elements to pop");
 
     /* Get the value from the buffer */
-    T value = rune::move(_data[_head]);
+    T value = rune::move(m_data[m_head]);
 
     /* Decrease the size */
-    --_size;
+    --m_size;
 
     /* Update the head */
-    ++_head;
-    if (_head == N) _head = 0;
+    ++m_head;
+    if (m_head == N) m_head = 0;
 
     /* Return the value */
     return value;
 }
 
 template <typename T, size_t N>
-inline constexpr void Queue<T, N>::Clear() noexcept {
+constexpr void Queue<T, N>::Clear() noexcept {
     /* Reset the size */
-    _size = 0;
+    m_size = 0;
 
     /* Reset the head and the tail */
-    _head = 0;
-    _tail = 0;
+    m_head = 0;
+    m_tail = 0;
 }
 
 template <typename T, size_t N>
-inline constexpr size_t Queue<T, N>::Size() const noexcept { return _size; }
+constexpr size_t Queue<T, N>::Size() const noexcept { return m_size; }
 
 template <typename T, size_t N>
-inline constexpr bool Queue<T, N>::IsEmpty() const
-noexcept { return _size == 0; }
+constexpr bool Queue<T, N>::IsEmpty() const
+noexcept { return m_size == 0; }
 
 template <typename T, size_t N>
-inline constexpr bool Queue<T, N>::IsFull() const
-noexcept { return _size == N; }
+constexpr bool Queue<T, N>::IsFull() const
+noexcept { return m_size == N; }
