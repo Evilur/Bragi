@@ -4,445 +4,256 @@ WarningsAsErrors: ''
 HeaderFileExtensions:
   - h
 ImplementationFileExtensions:
-  - h
   - cpp
 HeaderFilterRegex: '.*'
 ExcludeHeaderFilterRegex: ''
 
 CheckOptions:
-  - key: readability-function-cognitive-complexity.Threshold
-    value: 30
-  - key: readability-function-cognitive-complexity.DescribeBasicIncrements
-    value: true
-  - key: readability-function-cognitive-complexity.IgnoreMacros
-    value: true
+  readability-function-cognitive-complexity.Threshold: 30
+  readability-function-cognitive-complexity.DescribeBasicIncrements: true
+  readability-function-cognitive-complexity.IgnoreMacros: true
 
-  - key: readability-identifier-length.MinimumVariableNameLength
-    value: 3
-  - key: readability-identifier-length.IgnoredVariableNames
-    value: '^([_]|[cxyz][1-9]*)$'
-  - key: readability-identifier-length.MinimumBindingNameLength
-    value: 3
-  - key: readability-identifier-length.MinimumParameterNameLength
-    value: 3
-  - key: readability-identifier-length.IgnoredParameterNames
-    value: '^([_]|[cxyz][1-9]*)$'
+  readability-identifier-length.MinimumVariableNameLength: 3
+  readability-identifier-length.IgnoredVariableNames: '^([_]|[cxyz][1-9]*)$'
+  readability-identifier-length.MinimumBindingNameLength: 3
+  readability-identifier-length.MinimumParameterNameLength: 3
+  readability-identifier-length.IgnoredParameterNames: '^([_]|[cxyz][1-9]*)$'
 
-  - key: readability-identifier-naming.AggressiveDependentMemberLookup
-    value: true
-  - key: readability-identifier-naming.AllowTrailingUnderscore
-    value: false
-  - key: readability-identifier-naming.CheckAnonFieldInParent
-    value: false
-  - key: readability-identifier-naming.GetConfigPerFile
-    value: false
-  - key: readability-identifier-naming.IgnoreMainLikeFunctions
-    value: false
-  - key: readability-identifier-naming.TypedefInheritAnonTagConfig
-    value: false
+  readability-identifier-naming.AggressiveDependentMemberLookup: true
+  readability-identifier-naming.AllowTrailingUnderscore: false
+  readability-identifier-naming.CheckAnonFieldInParent: false
+  readability-identifier-naming.GetConfigPerFile: false
+  readability-identifier-naming.IgnoreMainLikeFunctions: false
+  readability-identifier-naming.TypedefInheritAnonTagConfig: false
 
-  - key: readability-identifier-naming.DefaultCase
-    value: lower_case
-  - key: readability-identifier-naming.DefaultPrefix
-    value: ''
-  - key: readability-identifier-naming.DefaultSuffix
-    value: ''
+  readability-identifier-naming.DefaultCase: lower_case
+  readability-identifier-naming.DefaultPrefix: ''
+  readability-identifier-naming.DefaultSuffix: ''
 
-  - key: readability-identifier-naming.AbstractClassCase
-    value: CamelCase
-  - key: readability-identifier-naming.AbstractClassPrefix
-    value: ''
-  - key: readability-identifier-naming.AbstractClassSuffix
-    value: ''
+  readability-identifier-naming.AbstractClassCase: CamelCase
+  readability-identifier-naming.AbstractClassPrefix: ''
+  readability-identifier-naming.AbstractClassSuffix: ''
 
-  - key: readability-identifier-naming.ClassCase
-    value: CamelCase
-  - key: readability-identifier-naming.ClassPrefix
-    value: ''
-  - key: readability-identifier-naming.ClassSuffix
-    value: ''
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.ClassPrefix: ''
+  readability-identifier-naming.ClassSuffix: ''
 
-  - key: readability-identifier-naming.ClassConstexprCase
-    value: UPPER_CASE
-  - key: readability-identifier-naming.ClassConstexprPrefix
-    value: ''
-  - key: readability-identifier-naming.ClassConstexprSuffix
-    value: ''
+  readability-identifier-naming.ClassConstexprCase: UPPER_CASE
+  readability-identifier-naming.ClassConstexprPrefix: ''
+  readability-identifier-naming.ClassConstexprSuffix: ''
 
-  - key: readability-identifier-naming.ClassConstantCase
-    value: UPPER_CASE
-  - key: readability-identifier-naming.ClassConstantPrefix
-    value: ''
-  - key: readability-identifier-naming.ClassConstantSuffix
-    value: ''
+  readability-identifier-naming.ClassConstantCase: UPPER_CASE
+  readability-identifier-naming.ClassConstantPrefix: ''
+  readability-identifier-naming.ClassConstantSuffix: ''
 
-  - key: readability-identifier-naming.ClassMemberCase
-    value: camelBack
-  - key: readability-identifier-naming.ClassMemberPrefix
-    value: ''
-  - key: readability-identifier-naming.ClassMemberSuffix
-    value: ''
+  readability-identifier-naming.ClassMemberCase: camelBack
+  readability-identifier-naming.ClassMemberPrefix: ''
+  readability-identifier-naming.ClassMemberSuffix: ''
 
-  - key: readability-identifier-naming.ClassMethodCase
-    value: CamelCase
-  - key: readability-identifier-naming.ClassMethodPrefix
-    value: ''
-  - key: readability-identifier-naming.ClassMethodSuffix
-    value: ''
+  readability-identifier-naming.ClassMethodCase: CamelCase
+  readability-identifier-naming.ClassMethodPrefix: ''
+  readability-identifier-naming.ClassMethodSuffix: ''
 
-  - key: readability-identifier-naming.ConceptCase
-    value: lower_case
-  - key: readability-identifier-naming.ConceptPrefix
-    value: ''
-  - key: readability-identifier-naming.ConceptSuffix
-    value: ''
+  readability-identifier-naming.ConceptCase: lower_case
+  readability-identifier-naming.ConceptPrefix: ''
+  readability-identifier-naming.ConceptSuffix: ''
 
-  - key: readability-identifier-naming.ConstantCase
-    value: UPPER_CASE
-  - key: readability-identifier-naming.ConstantPrefix
-    value: ''
-  - key: readability-identifier-naming.ConstantSuffix
-    value: ''
+  readability-identifier-naming.ConstantCase: UPPER_CASE
+  readability-identifier-naming.ConstantPrefix: ''
+  readability-identifier-naming.ConstantSuffix: ''
 
-  - key: readability-identifier-naming.ConstantMemberCase
-    value: UPPER_CASE
-  - key: readability-identifier-naming.ConstantMemberPrefix
-    value: ''
-  - key: readability-identifier-naming.ConstantMemberSuffix
-    value: ''
+  readability-identifier-naming.ConstantMemberCase: UPPER_CASE
+  readability-identifier-naming.ConstantMemberPrefix: ''
+  readability-identifier-naming.ConstantMemberSuffix: ''
 
-  - key: readability-identifier-naming.ConstantParameterCase
-    value: lower_case
-  - key: readability-identifier-naming.ConstantParameterPrefix
-    value: ''
-  - key: readability-identifier-naming.ConstantParameterSuffix
-    value: ''
+  readability-identifier-naming.ConstantParameterCase: lower_case
+  readability-identifier-naming.ConstantParameterPrefix: ''
+  readability-identifier-naming.ConstantParameterSuffix: ''
 
-  - key: readability-identifier-naming.ConstantPointerParameterCase
-    value: lower_case
-  - key: readability-identifier-naming.ConstantPointerParameterPrefix
-    value: ''
-  - key: readability-identifier-naming.ConstantPointerParameterSuffix
-    value: ''
+  readability-identifier-naming.ConstantPointerParameterCase: lower_case
+  readability-identifier-naming.ConstantPointerParameterPrefix: ''
+  readability-identifier-naming.ConstantPointerParameterSuffix: ''
 
-  - key: readability-identifier-naming.ConstexprFunctionCase
-    value: lower_case
-  - key: readability-identifier-naming.ConstexprFunctionPrefix
-    value: ''
-  - key: readability-identifier-naming.ConstexprFunctionSuffix
-    value: ''
+  readability-identifier-naming.ConstexprFunctionCase: lower_case
+  readability-identifier-naming.ConstexprFunctionPrefix: ''
+  readability-identifier-naming.ConstexprFunctionSuffix: ''
 
-  - key: readability-identifier-naming.ConstexprMethodCase
-    value: CamelCase
-  - key: readability-identifier-naming.ConstexprMethodPrefix
-    value: ''
-  - key: readability-identifier-naming.ConstexprMethodSuffix
-    value: ''
+  readability-identifier-naming.ConstexprMethodCase: CamelCase
+  readability-identifier-naming.ConstexprMethodPrefix: ''
+  readability-identifier-naming.ConstexprMethodSuffix: ''
 
-  - key: readability-identifier-naming.ConstexprVariableCase
-    value: UPPER_CASE
-  - key: readability-identifier-naming.ConstexprVariablePrefix
-    value: ''
-  - key: readability-identifier-naming.ConstexprVariableSuffix
-    value: ''
+  readability-identifier-naming.ConstexprVariableCase: UPPER_CASE
+  readability-identifier-naming.ConstexprVariablePrefix: ''
+  readability-identifier-naming.ConstexprVariableSuffix: ''
 
-  - key: readability-identifier-naming.EnumCase
-    value: CamelCase
-  - key: readability-identifier-naming.EnumPrefix
-    value: ''
-  - key: readability-identifier-naming.EnumSuffix
-    value: ''
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.EnumPrefix: ''
+  readability-identifier-naming.EnumSuffix: ''
 
-  - key: readability-identifier-naming.EnumConstantCase
-    value: UPPER_CASE
-  - key: readability-identifier-naming.EnumConstantPrefix
-    value: ''
-  - key: readability-identifier-naming.EnumConstantSuffix
-    value: ''
+  readability-identifier-naming.EnumConstantCase: UPPER_CASE
+  readability-identifier-naming.EnumConstantPrefix: ''
+  readability-identifier-naming.EnumConstantSuffix: ''
 
-  - key: readability-identifier-naming.FunctionCase
-    value: lower_case
-  - key: readability-identifier-naming.FunctionPrefix
-    value: ''
-  - key: readability-identifier-naming.FunctionSuffix
-    value: ''
+  readability-identifier-naming.FunctionCase: lower_case
+  readability-identifier-naming.FunctionPrefix: ''
+  readability-identifier-naming.FunctionSuffix: ''
 
-  - key: readability-identifier-naming.GlobalConstexprVariableCase
-    value: UPPER_CASE
-  - key: readability-identifier-naming.GlobalConstexprVariablePrefix
-    value: ''
-  - key: readability-identifier-naming.GlobalConstexprVariableSuffix
-    value: ''
+  readability-identifier-naming.GlobalConstexprVariableCase: UPPER_CASE
+  readability-identifier-naming.GlobalConstexprVariablePrefix: ''
+  readability-identifier-naming.GlobalConstexprVariableSuffix: ''
 
-  - key: readability-identifier-naming.GlobalConstantCase
-    value: UPPER_CASE
-  - key: readability-identifier-naming.GlobalConstantPrefix
-    value: ''
-  - key: readability-identifier-naming.GlobalConstantSuffix
-    value: ''
+  readability-identifier-naming.GlobalConstantCase: UPPER_CASE
+  readability-identifier-naming.GlobalConstantPrefix: ''
+  readability-identifier-naming.GlobalConstantSuffix: ''
 
-  - key: readability-identifier-naming.GlobalConstantPointerCase
-    value: UPPER_CASE
-  - key: readability-identifier-naming.GlobalConstantPointerPrefix
-    value: ''
-  - key: readability-identifier-naming.GlobalConstantPointerSuffix
-    value: ''
+  readability-identifier-naming.GlobalConstantPointerCase: UPPER_CASE
+  readability-identifier-naming.GlobalConstantPointerPrefix: ''
+  readability-identifier-naming.GlobalConstantPointerSuffix: ''
 
-  - key: readability-identifier-naming.GlobalFunctionCase
-    value: lower_case
-  - key: readability-identifier-naming.GlobalFunctionPrefix
-    value: ''
-  - key: readability-identifier-naming.GlobalFunctionSuffix
-    value: ''
+  readability-identifier-naming.GlobalFunctionCase: lower_case
+  readability-identifier-naming.GlobalFunctionPrefix: ''
+  readability-identifier-naming.GlobalFunctionSuffix: ''
 
-  - key: readability-identifier-naming.GlobalPointerCase
-    value: lower_case
-  - key: readability-identifier-naming.GlobalPointerPrefix
-    value: ''
-  - key: readability-identifier-naming.GlobalPointerSuffix
-    value: ''
+  readability-identifier-naming.GlobalPointerCase: lower_case
+  readability-identifier-naming.GlobalPointerPrefix: ''
+  readability-identifier-naming.GlobalPointerSuffix: ''
 
-  - key: readability-identifier-naming.GlobalVariableCase
-    value: lower_case
-  - key: readability-identifier-naming.GlobalVariablePrefix
-    value: ''
-  - key: readability-identifier-naming.GlobalVariableSuffix
-    value: ''
+  readability-identifier-naming.GlobalVariableCase: lower_case
+  readability-identifier-naming.GlobalVariablePrefix: ''
+  readability-identifier-naming.GlobalVariableSuffix: ''
 
-  - key: readability-identifier-naming.InlineNamespaceCase
-    value: lower_case
-  - key: readability-identifier-naming.InlineNamespacePrefix
-    value: ''
-  - key: readability-identifier-naming.InlineNamespaceSuffix
-    value: ''
+  readability-identifier-naming.InlineNamespaceCase: lower_case
+  readability-identifier-naming.InlineNamespacePrefix: ''
+  readability-identifier-naming.InlineNamespaceSuffix: ''
 
-  - key: readability-identifier-naming.LambdaCaptureCase
-    value: lower_case
-  - key: readability-identifier-naming.LambdaCapturePrefix
-    value: ''
-  - key: readability-identifier-naming.LambdaCaptureSuffix
-    value: ''
+  readability-identifier-naming.LambdaCaptureCase: lower_case
+  readability-identifier-naming.LambdaCapturePrefix: ''
+  readability-identifier-naming.LambdaCaptureSuffix: ''
 
-  - key: readability-identifier-naming.LocalConstexprVariableCase
-    value: UPPER_CASE
-  - key: readability-identifier-naming.LocalConstexprVariablePrefix
-    value: ''
-  - key: readability-identifier-naming.LocalConstexprVariableSuffix
-    value: ''
+  readability-identifier-naming.LocalConstexprVariableCase: UPPER_CASE
+  readability-identifier-naming.LocalConstexprVariablePrefix: ''
+  readability-identifier-naming.LocalConstexprVariableSuffix: ''
 
-  - key: readability-identifier-naming.LocalConstantCase
-    value: lower_case
-  - key: readability-identifier-naming.LocalConstantPrefix
-    value: ''
-  - key: readability-identifier-naming.LocalConstantSuffix
-    value: ''
+  readability-identifier-naming.LocalConstantCase: lower_case
+  readability-identifier-naming.LocalConstantPrefix: ''
+  readability-identifier-naming.LocalConstantSuffix: ''
 
-  - key: readability-identifier-naming.LocalConstantPointerCase
-    value: lower_case
-  - key: readability-identifier-naming.LocalConstantPointerPrefix
-    value: ''
-  - key: readability-identifier-naming.LocalConstantPointerSuffix
-    value: ''
+  readability-identifier-naming.LocalConstantPointerCase: lower_case
+  readability-identifier-naming.LocalConstantPointerPrefix: ''
+  readability-identifier-naming.LocalConstantPointerSuffix: ''
 
-  - key: readability-identifier-naming.LocalPointerCase
-    value: lower_case
-  - key: readability-identifier-naming.LocalPointerPrefix
-    value: ''
-  - key: readability-identifier-naming.LocalPointerSuffix
-    value: ''
+  readability-identifier-naming.LocalPointerCase: lower_case
+  readability-identifier-naming.LocalPointerPrefix: ''
+  readability-identifier-naming.LocalPointerSuffix: ''
 
-  - key: readability-identifier-naming.LocalVariableCase
-    value: lower_case
-  - key: readability-identifier-naming.LocalVariablePrefix
-    value: ''
-  - key: readability-identifier-naming.LocalVariableSuffix
-    value: ''
+  readability-identifier-naming.LocalVariableCase: lower_case
+  readability-identifier-naming.LocalVariablePrefix: ''
+  readability-identifier-naming.LocalVariableSuffix: ''
 
-  - key: readability-identifier-naming.MacroDefinitionCase
-    value: UPPER_CASE
-  - key: readability-identifier-naming.MacroDefinitionPrefix
-    value: ''
-  - key: readability-identifier-naming.MacroDefinitionSuffix
-    value: ''
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
+  readability-identifier-naming.MacroDefinitionPrefix: ''
+  readability-identifier-naming.MacroDefinitionSuffix: ''
 
-  - key: readability-identifier-naming.MemberCase
-    value: camelBack
-  - key: readability-identifier-naming.MemberPrefix
-    value: ''
-  - key: readability-identifier-naming.MemberSuffix
-    value: ''
+  readability-identifier-naming.MemberCase: camelBack
+  readability-identifier-naming.MemberPrefix: ''
+  readability-identifier-naming.MemberSuffix: ''
 
-  - key: readability-identifier-naming.MethodCase
-    value: CamelCase
-  - key: readability-identifier-naming.MethodPrefix
-    value: ''
-  - key: readability-identifier-naming.MethodSuffix
-    value: ''
+  readability-identifier-naming.MethodCase: CamelCase
+  readability-identifier-naming.MethodPrefix: ''
+  readability-identifier-naming.MethodSuffix: ''
 
-  - key: readability-identifier-naming.NamespaceCase
-    value: lower_case
-  - key: readability-identifier-naming.NamespacePrefix
-    value: ''
-  - key: readability-identifier-naming.NamespaceSuffix
-    value: ''
+  readability-identifier-naming.NamespaceCase: lower_case
+  readability-identifier-naming.NamespacePrefix: ''
+  readability-identifier-naming.NamespaceSuffix: ''
 
-  - key: readability-identifier-naming.ParameterCase
-    value: lower_case
-  - key: readability-identifier-naming.ParameterPrefix
-    value: ''
-  - key: readability-identifier-naming.ParameterSuffix
-    value: ''
+  readability-identifier-naming.ParameterCase: lower_case
+  readability-identifier-naming.ParameterPrefix: ''
+  readability-identifier-naming.ParameterSuffix: ''
 
-  - key: readability-identifier-naming.ParameterPackCase
-    value: lower_case
-  - key: readability-identifier-naming.ParameterPackPrefix
-    value: ''
-  - key: readability-identifier-naming.ParameterPackSuffix
-    value: ''
+  readability-identifier-naming.ParameterPackCase: lower_case
+  readability-identifier-naming.ParameterPackPrefix: ''
+  readability-identifier-naming.ParameterPackSuffix: ''
 
-  - key: readability-identifier-naming.PointerParameterCase
-    value: lower_case
-  - key: readability-identifier-naming.PointerParameterPrefix
-    value: ''
-  - key: readability-identifier-naming.PointerParameterSuffix
-    value: ''
+  readability-identifier-naming.PointerParameterCase: lower_case
+  readability-identifier-naming.PointerParameterPrefix: ''
+  readability-identifier-naming.PointerParameterSuffix: ''
 
-  - key: readability-identifier-naming.PrivateMemberCase
-    value: camelBack
-  - key: readability-identifier-naming.PrivateMemberPrefix
-    value: m_
-  - key: readability-identifier-naming.PrivateMemberSuffix
-    value: ''
+  readability-identifier-naming.PrivateMemberCase: camelBack
+  readability-identifier-naming.PrivateMemberPrefix: m_
+  readability-identifier-naming.PrivateMemberSuffix: ''
 
-  - key: readability-identifier-naming.PrivateMethodCase
-    value: CamelCase
-  - key: readability-identifier-naming.PrivateMethodPrefix
-    value: ''
-  - key: readability-identifier-naming.PrivateMethodSuffix
-    value: ''
+  readability-identifier-naming.PrivateMethodCase: CamelCase
+  readability-identifier-naming.PrivateMethodPrefix: ''
+  readability-identifier-naming.PrivateMethodSuffix: ''
 
-  - key: readability-identifier-naming.ProtectedMemberCase
-    value: camelBack
-  - key: readability-identifier-naming.ProtectedMemberPrefix
-    value: m_
-  - key: readability-identifier-naming.ProtectedMemberSuffix
-    value: ''
+  readability-identifier-naming.ProtectedMemberCase: camelBack
+  readability-identifier-naming.ProtectedMemberPrefix: m_
+  readability-identifier-naming.ProtectedMemberSuffix: ''
 
-  - key: readability-identifier-naming.ProtectedMethodCase
-    value: CamelCase
-  - key: readability-identifier-naming.ProtectedMethodPrefix
-    value: ''
-  - key: readability-identifier-naming.ProtectedMethodSuffix
-    value: ''
+  readability-identifier-naming.ProtectedMethodCase: CamelCase
+  readability-identifier-naming.ProtectedMethodPrefix: ''
+  readability-identifier-naming.ProtectedMethodSuffix: ''
 
-  - key: readability-identifier-naming.PublicMemberCase
-    value: camelBack
-  - key: readability-identifier-naming.PublicMemberPrefix
-    value: ''
-  - key: readability-identifier-naming.PublicMemberSuffix
-    value: ''
+  readability-identifier-naming.PublicMemberCase: camelBack
+  readability-identifier-naming.PublicMemberPrefix: ''
+  readability-identifier-naming.PublicMemberSuffix: ''
 
-  - key: readability-identifier-naming.PublicMethodCase
-    value: CamelCase
-  - key: readability-identifier-naming.PublicMethodPrefix
-    value: ''
-  - key: readability-identifier-naming.PublicMethodSuffix
-    value: ''
+  readability-identifier-naming.PublicMethodCase: CamelCase
+  readability-identifier-naming.PublicMethodPrefix: ''
+  readability-identifier-naming.PublicMethodSuffix: ''
 
-  - key: readability-identifier-naming.ScopedEnumConstantCase
-    value: UPPER_CASE
-  - key: readability-identifier-naming.ScopedEnumConstantPrefix
-    value: ''
-  - key: readability-identifier-naming.ScopedEnumConstantSuffix
-    value: ''
+  readability-identifier-naming.ScopedEnumConstantCase: UPPER_CASE
+  readability-identifier-naming.ScopedEnumConstantPrefix: ''
+  readability-identifier-naming.ScopedEnumConstantSuffix: ''
 
-  - key: readability-identifier-naming.StaticConstexprVariableCase
-    value: UPPER_CASE
-  - key: readability-identifier-naming.StaticConstexprVariablePrefix
-    value: ''
-  - key: readability-identifier-naming.StaticConstexprVariableSuffix
-    value: ''
+  readability-identifier-naming.StaticConstexprVariableCase: UPPER_CASE
+  readability-identifier-naming.StaticConstexprVariablePrefix: ''
+  readability-identifier-naming.StaticConstexprVariableSuffix: ''
 
-  - key: readability-identifier-naming.StaticConstantCase
-    value: UPPER_CASE
-  - key: readability-identifier-naming.StaticConstantPrefix
-    value: ''
-  - key: readability-identifier-naming.StaticConstantSuffix
-    value: ''
+  readability-identifier-naming.StaticConstantCase: UPPER_CASE
+  readability-identifier-naming.StaticConstantPrefix: ''
+  readability-identifier-naming.StaticConstantSuffix: ''
 
-  - key: readability-identifier-naming.StaticVariableCase
-    value: lower_case
-  - key: readability-identifier-naming.StaticVariablePrefix
-    value: ''
-  - key: readability-identifier-naming.StaticVariableSuffix
-    value: ''
+  readability-identifier-naming.StaticVariableCase: lower_case
+  readability-identifier-naming.StaticVariablePrefix: ''
+  readability-identifier-naming.StaticVariableSuffix: ''
 
-  - key: readability-identifier-naming.StructCase
-    value: CamelCase
-  - key: readability-identifier-naming.StructPrefix
-    value: ''
-  - key: readability-identifier-naming.StructSuffix
-    value: ''
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.StructPrefix: ''
+  readability-identifier-naming.StructSuffix: ''
 
-  - key: readability-identifier-naming.TemplateParameterCase
-    value: CamelCase
-  - key: readability-identifier-naming.TemplateParameterPrefix
-    value: ''
-  - key: readability-identifier-naming.TemplateParameterSuffix
-    value: ''
+  readability-identifier-naming.TemplateParameterCase: CamelCase
+  readability-identifier-naming.TemplateParameterPrefix: ''
+  readability-identifier-naming.TemplateParameterSuffix: ''
 
-  - key: readability-identifier-naming.TemplateTemplateParameterCase
-    value: CamelCase
-  - key: readability-identifier-naming.TemplateTemplateParameterPrefix
-    value: ''
-  - key: readability-identifier-naming.TemplateTemplateParameterSuffix
-    value: ''
+  readability-identifier-naming.TemplateTemplateParameterCase: CamelCase
+  readability-identifier-naming.TemplateTemplateParameterPrefix: ''
+  readability-identifier-naming.TemplateTemplateParameterSuffix: ''
 
-  - key: readability-identifier-naming.TypeAliasCase
-    value: lower_case
-  - key: readability-identifier-naming.TypeAliasPrefix
-    value: ''
-  - key: readability-identifier-naming.TypeAliasSuffix
-    value: _t
+  readability-identifier-naming.TypeAliasCase: lower_case
+  readability-identifier-naming.TypeAliasPrefix: ''
+  readability-identifier-naming.TypeAliasSuffix: _t
 
-  - key: readability-identifier-naming.TypedefCase
-    value: lower_case
-  - key: readability-identifier-naming.TypedefPrefix
-    value: ''
-  - key: readability-identifier-naming.TypedefSuffix
-    value: _t
+  readability-identifier-naming.TypedefCase: lower_case
+  readability-identifier-naming.TypedefPrefix: ''
+  readability-identifier-naming.TypedefSuffix: _t
 
-  - key: readability-identifier-naming.TypeTemplateParameterCase
-    value: CamelCase
-  - key: readability-identifier-naming.TypeTemplateParameterPrefix
-    value: ''
-  - key: readability-identifier-naming.TypeTemplateParameterSuffix
-    value: ''
+  readability-identifier-naming.TypeTemplateParameterCase: CamelCase
+  readability-identifier-naming.TypeTemplateParameterPrefix: ''
+  readability-identifier-naming.TypeTemplateParameterSuffix: ''
 
-  - key: readability-identifier-naming.UnionCase
-    value: CamelCase
-  - key: readability-identifier-naming.UnionPrefix
-    value: ''
-  - key: readability-identifier-naming.UnionSuffix
-    value: ''
+  readability-identifier-naming.UnionCase: CamelCase
+  readability-identifier-naming.UnionPrefix: ''
+  readability-identifier-naming.UnionSuffix: ''
 
-  - key: readability-identifier-naming.ValueTemplateParameterCase
-    value: CamelCase
-  - key: readability-identifier-naming.ValueTemplateParameterPrefix
-    value: ''
-  - key: readability-identifier-naming.ValueTemplateParameterSuffix
-    value: ''
+  readability-identifier-naming.ValueTemplateParameterCase: CamelCase
+  readability-identifier-naming.ValueTemplateParameterPrefix: ''
+  readability-identifier-naming.ValueTemplateParameterSuffix: ''
 
-  - key: readability-identifier-naming.VariableCase
-    value: lower_case
-  - key: readability-identifier-naming.VariablePrefix
-    value: ''
-  - key: readability-identifier-naming.VariableSuffix
-    value: ''
+  readability-identifier-naming.VariableCase: lower_case
+  readability-identifier-naming.VariablePrefix: ''
+  readability-identifier-naming.VariableSuffix: ''
 
-  - key: readability-identifier-naming.VirtualMethodCase
-    value: CamelCase
-  - key: readability-identifier-naming.VirtualMethodPrefix
-    value: ''
-  - key: readability-identifier-naming.VirtualMethodSuffix
-    value: ''
+  readability-identifier-naming.VirtualMethodCase: CamelCase
+  readability-identifier-naming.VirtualMethodPrefix: ''
+  readability-identifier-naming.VirtualMethodSuffix: ''
