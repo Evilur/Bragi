@@ -13,6 +13,7 @@ Diagnostics:
     Remove:
       - altera-struct-pack-align
       - altera-unroll-loops
+      - bugprone-suspicious-include
       - cert-dcl03-c
       - cppcoreguidelines-avoid-c-arrays
       - cppcoreguidelines-avoid-const-or-ref-data-members
@@ -57,8 +58,6 @@ Diagnostics:
       - modernize-use-trailing-return-type
       - readability-avoid-nested-conditional-operator
       - readability-braces-around-statements
-      - readability-function-cognitive-complexity
-      - readability-identifier-length
       - readability-magic-numbers
       - readability-redundant-access-specifiers
       - readability-suspicious-call-argument
