@@ -1,6 +1,5 @@
 #pragma once
 
-#include "rune/forward.h"
 #include "rune/move.h"
 #include "util/class_traits.h"
 

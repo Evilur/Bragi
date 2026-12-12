@@ -8,9 +8,11 @@ int main() {
     /* Bind the 'on_terminate' handler */
     std::set_terminate(on_terminate);
 
-    rune::printf<"{}int: {}\ndummy: {{}}\nfloat: {}{}">(
-        "start", 123, 14.88, "end"
+    printf("START\n");
+    rune::printf<"{}ints: {}{:+}{}\ndummy: {{}}\nfloat: {}\n{}">(
+        "start:\n", 1, 2, 3, 14.88, "end"
     );
+    printf("END\n");
 
     return 0;
 #if 0

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cstddef>
+#include "rune/new.h"
 #include <type_traits>
 
 /**
@@ -8,141 +8,124 @@
  * @author Evilur <the.evilur@gmail.com>
  */
 template <typename T>
+requires (!std::is_array_v<T>)
 class UniqPtr final {
 public:
-    using BaseT = std::remove_extent_t<T>;
+    constexpr UniqPtr(T* ptr) noexcept;
 
-    UniqPtr(BaseT* ptr) noexcept;
+    constexpr UniqPtr(UniqPtr&& other) noexcept;
 
-    UniqPtr(UniqPtr&& other) noexcept;
+    constexpr UniqPtr& operator=(UniqPtr&& other) noexcept;
 
-    UniqPtr& operator=(UniqPtr&& other) noexcept;
+    constexpr UniqPtr(const UniqPtr&) noexcept = delete;
 
-    UniqPtr(const UniqPtr&) = delete;
+    constexpr UniqPtr& operator=(const UniqPtr&) noexcept = delete;
 
-    UniqPtr& operator=(const UniqPtr&) = delete;
-
-    ~UniqPtr() noexcept;
+    constexpr ~UniqPtr() noexcept;
 
     [[nodiscard]]
-    BaseT* Get() noexcept;
+    constexpr T* Get() noexcept;
 
     [[nodiscard]]
-    const BaseT* Get() const noexcept;
+    constexpr const T* Get() const noexcept;
 
     [[nodiscard]]
-    BaseT* const& Ref() noexcept;
+    constexpr T* const& Ref() noexcept;
 
     [[nodiscard]]
-    const BaseT* const& Ref() const noexcept;
+    constexpr const T* const& Ref() const noexcept;
 
     [[nodiscard]]
-    BaseT* Release() noexcept;
+    constexpr T* Release() noexcept;
 
     [[nodiscard]]
-    BaseT& operator*() noexcept;
+    constexpr T& operator*() noexcept;
 
     [[nodiscard]]
-    const BaseT& operator*() const noexcept;
+    constexpr const T& operator*() const noexcept;
 
     [[nodiscard]]
-    BaseT* operator->() noexcept
-    requires (!std::is_array_v<T>);
+    constexpr T* operator->() noexcept;
 
     [[nodiscard]]
-    const BaseT* operator->() const noexcept
-    requires (!std::is_array_v<T>);
-
-    [[nodiscard]]
-    BaseT& operator[](size_t index) noexcept
-    requires (std::is_array_v<T>);
-
-    [[nodiscard]]
-    const BaseT& operator[](size_t index) const noexcept
-    requires (std::is_array_v<T>);
+    constexpr const T* operator->() const noexcept;
 
 private:
-    BaseT* _ptr = nullptr;
+    T* m_ptr = nullptr;
 };
 
 template<typename T>
-inline UniqPtr<T>::UniqPtr(BaseT* const ptr) noexcept
-    : _ptr(ptr) { }
+requires (!std::is_array_v<T>)
+constexpr UniqPtr<T>::UniqPtr(T* const ptr) noexcept
+    : m_ptr(ptr) { }
 
 template<typename T>
-inline UniqPtr<T>::UniqPtr(UniqPtr&& other)
-noexcept : _ptr(other._ptr) {
+requires (!std::is_array_v<T>)
+constexpr UniqPtr<T>::UniqPtr(UniqPtr&& other)
+noexcept : m_ptr(other.m_ptr) {
     /* Null the other pointer */
-    other._ptr = nullptr;
+    other.m_ptr = nullptr;
 }
 
 template<typename T>
-inline UniqPtr<T>& UniqPtr<T>::operator=(UniqPtr&& other)
+requires (!std::is_array_v<T>)
+constexpr UniqPtr<T>& UniqPtr<T>::operator=(UniqPtr&& other)
 noexcept {
     /* If there is the same objecto nothing */
     if (this == &other) return *this;
 
     /* Free the memory */
-    if constexpr (std::is_array_v<T>) delete[] _ptr;
-    else delete _ptr;
+    if constexpr (std::is_array_v<T>) delete[] m_ptr;
+    else delete m_ptr;
 
     /* Swap the pointers */
-    _ptr = other._ptr;
+    m_ptr = other.m_ptr;
 
     /* Null the other pointer */
-    other._ptr = nullptr;
+    other.m_ptr = nullptr;
     return *this;
 }
 
 template<typename T>
-inline UniqPtr<T>::~UniqPtr() noexcept {
-    if constexpr (std::is_array_v<T>) delete[] _ptr;
-    else delete _ptr;
+requires (!std::is_array_v<T>)
+constexpr UniqPtr<T>::~UniqPtr() noexcept {
+    rune::destroy<T>(m_ptr);
+    rune::free<T>(m_ptr);
 }
 
 template<typename T>
-inline UniqPtr<T>::BaseT* UniqPtr<T>::Get() noexcept { return _ptr; }
+requires (!std::is_array_v<T>)
+constexpr T* UniqPtr<T>::Get() noexcept { return m_ptr; }
 
 template<typename T>
-inline const UniqPtr<T>::BaseT* UniqPtr<T>::Get() const
-noexcept { return _ptr; }
+requires (!std::is_array_v<T>)
+constexpr const T* UniqPtr<T>::Get() const
+noexcept { return m_ptr; }
 
 template<typename T>
-inline UniqPtr<T>::BaseT* const& UniqPtr<T>::Ref()
-noexcept { return _ptr; }
+requires (!std::is_array_v<T>)
+constexpr T* const& UniqPtr<T>::Ref()
+noexcept { return m_ptr; }
 
 template<typename T>
-inline const UniqPtr<T>::BaseT* const& UniqPtr<T>::Ref() const
-noexcept { return _ptr; }
+requires (!std::is_array_v<T>)
+constexpr const T* const& UniqPtr<T>::Ref() const
+noexcept { return m_ptr; }
 
 template<typename T>
-inline UniqPtr<T>::BaseT* UniqPtr<T>::Release() noexcept {
-    const BaseT* const tmp_ptr = _ptr;
-    _ptr = nullptr;
+requires (!std::is_array_v<T>)
+constexpr T* UniqPtr<T>::Release() noexcept {
+    const T* const tmp_ptr = m_ptr;
+    m_ptr = nullptr;
     return tmp_ptr;
 }
 
 template<typename T>
-inline UniqPtr<T>::BaseT& UniqPtr<T>::operator*() noexcept { return *_ptr; }
+requires (!std::is_array_v<T>)
+constexpr T& UniqPtr<T>::operator*()
+noexcept { return *m_ptr; }
 
 template<typename T>
-inline const UniqPtr<T>::BaseT& UniqPtr<T>::operator*() const
-noexcept { return *_ptr; }
-
-template <typename T>
-inline UniqPtr<T>::BaseT* UniqPtr<T>::operator->() noexcept
-requires (!std::is_array_v<T>) { return _ptr; }
-
-template <typename T>
-inline const UniqPtr<T>::BaseT* UniqPtr<T>::operator->() const noexcept
-requires (!std::is_array_v<T>) { return _ptr; }
-
-template <typename T>
-inline UniqPtr<T>::BaseT&
-UniqPtr<T>::operator[](const size_t index) noexcept
-requires (std::is_array_v<T>) { return _ptr[index]; }
-
-template <typename T>
-inline const UniqPtr<T>::BaseT&
-UniqPtr<T>::operator[](const size_t index) const noexcept
-requires (std::is_array_v<T>) { return _ptr[index]; }
+requires (!std::is_array_v<T>)
+constexpr const T& UniqPtr<T>::operator*() const
+noexcept { return *m_ptr; }

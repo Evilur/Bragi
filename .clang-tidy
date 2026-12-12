@@ -30,10 +30,6 @@ CheckOptions:
   readability-identifier-naming.DefaultPrefix: ''
   readability-identifier-naming.DefaultSuffix: ''
 
-  readability-identifier-naming.AbstractClassCase: CamelCase
-  readability-identifier-naming.AbstractClassPrefix: ''
-  readability-identifier-naming.AbstractClassSuffix: ''
-
   readability-identifier-naming.ClassCase: CamelCase
   readability-identifier-naming.ClassPrefix: ''
   readability-identifier-naming.ClassSuffix: ''
@@ -62,7 +58,7 @@ CheckOptions:
   readability-identifier-naming.ConstantPrefix: ''
   readability-identifier-naming.ConstantSuffix: ''
 
-  readability-identifier-naming.ConstantMemberCase: UPPER_CASE
+  readability-identifier-naming.ConstantMemberCase: camelBack
   readability-identifier-naming.ConstantMemberPrefix: ''
   readability-identifier-naming.ConstantMemberSuffix: ''
 

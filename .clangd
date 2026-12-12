@@ -13,12 +13,14 @@ Diagnostics:
     Remove:
       - altera-struct-pack-align
       - altera-unroll-loops
+      - bugprone-derived-method-shadowing-base-method
       - bugprone-suspicious-include
       - cert-dcl03-c
       - cppcoreguidelines-avoid-c-arrays
       - cppcoreguidelines-avoid-const-or-ref-data-members
       - cppcoreguidelines-avoid-do-while
       - cppcoreguidelines-avoid-goto
+      - cppcoreguidelines-non-private-member-variables-in-classes
       - cppcoreguidelines-avoid-magic-numbers
       - cppcoreguidelines-init-variables
       - cppcoreguidelines-owning-memory

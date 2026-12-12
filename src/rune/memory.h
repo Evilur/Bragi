@@ -4,6 +4,7 @@
 #include "rune/detail/find.h"
 
 #include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -24,6 +25,8 @@ template <typename T, size_t N>
 [[nodiscard]]
 constexpr T* mempbrk(T* buffer, size_t size, const char (&brk)[N]) noexcept;
 
+constexpr void* memcpy(void* dest, const void* src, size_t size) noexcept;
+
 template <typename T>
 constexpr T* copy(T* dest, const T* src, size_t size) noexcept;
 
@@ -36,8 +39,8 @@ constexpr int32_t memcmp(
 ) noexcept {
     if consteval {
         if (x1 == x2 || size == 0) return 0;
-        const unsigned char* ptr1 = (const unsigned char*)x1;
-        const unsigned char* ptr2 = (const unsigned char*)x2;
+        const uint8_t* ptr1 = (const uint8_t*)x1;
+        const uint8_t* ptr2 = (const uint8_t*)x2;
         for (; size > 0; --size, ++ptr1, ++ptr2)
             if (*ptr1 != *ptr2)
                 return (int32_t)*ptr1 - (int32_t)*ptr2;
@@ -54,8 +57,8 @@ constexpr bool memeq(
 ) noexcept {
     if consteval {
         if (x1 == x2 || size == 0) return true;
-        const unsigned char* ptr1 = (const unsigned char*)x1;
-        const unsigned char* ptr2 = (const unsigned char*)x2;
+        const uint8_t* ptr1 = (const uint8_t*)x1;
+        const uint8_t* ptr2 = (const uint8_t*)x2;
         for (; size > 0; --size, ++ptr1, ++ptr2)
             if (*ptr1 != *ptr2)
                 return false;
@@ -98,13 +101,27 @@ noexcept {
     }
 }
 
-template <typename T>
-constexpr T* copy(T* dest, const T* src, size_t size) noexcept {
+constexpr void* memcpy(
+    void* const dest, const void* const src, size_t size
+) noexcept {
     if consteval {
-        for (; size > 0; --size, ++dest, ++src)
+        uint8_t* dest_ptr = (uint8_t*)dest;
+        const uint8_t* src_ptr = (const uint8_t*)src;
+        for (; size > 0; ++dest_ptr, ++src_ptr, --size)
+            *dest_ptr = *src_ptr;
+        return dest;
+    } else {
+        assert(!"Not implemented yet");
+    }
+}
+
+template <typename T>
+constexpr T* copy(T* dest, const T* src, size_t count) noexcept {
+    if consteval {
+        for (; count > 0; --count, ++dest, ++src)
             *dest = *src;
         return dest;
-    } else { return std::copy_n(src, size, dest); }
+    } else { return std::copy_n(src, count, dest); }
 }
 
 } // namespace rune

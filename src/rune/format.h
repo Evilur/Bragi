@@ -4,14 +4,14 @@
 
 namespace rune {
 
-template <detail::Formatter Formatter, typename... Args>
+template <detail::StaticFormatter Formatter, typename... Args>
 void printf(Args... args) noexcept;
 
 /********************/
 /** Initializations */
 /********************/
 
-template <detail::Formatter Formatter, typename... Args>
+template <detail::StaticFormatter Formatter, typename... Args>
 inline void printf(Args... args) noexcept {
     Formatter.Print(args...);
 }

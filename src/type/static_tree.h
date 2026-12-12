@@ -1,7 +1,6 @@
 #pragma once
 
 #include "type/queue.h"
-#include "rune/life_time.h"
 #include "rune/string.h"
 #include "type/key_value_pair.h"
 #include "util/class_traits.h"
@@ -16,22 +15,22 @@
  * A compile-time Radix (Compressed) Tree implementation
  * @author Evilur <the.evilur@gmail.com>
  */
-template <typename T = void, LifeTime L = LifeTime::TRASIENT>
-class RadixTree final {
+template <typename T = void>
+class StaticTree final {
     using next_char_func_t = char (*)(const char*&);
 
     [[nodiscard]]
     static constexpr char NextChar(const char*& key) noexcept;
 
 public:
-    PREVENT_COPY_ALLOW_MOVE(RadixTree);
+    PREVENT_COPY_ALLOW_MOVE(StaticTree);
 
     template <size_t N>
-    consteval explicit RadixTree(
+    consteval explicit StaticTree(
         const KeyValuePair<const char*, T> (&entries)[N]
     ) noexcept;
 
-    constexpr ~RadixTree() noexcept = default;
+    constexpr ~StaticTree() noexcept = default;
 
     template <next_char_func_t NextChar = NextChar>
     [[nodiscard]]
@@ -54,13 +53,13 @@ private:
     const node_t* m_nodes;
 };
 
-template <typename T, LifeTime L>
-constexpr char RadixTree<T, L>::NextChar(const char*& key)
+template <typename T>
+constexpr char StaticTree<T>::NextChar(const char*& key)
 noexcept { return *key++; }
 
-template <typename T, LifeTime L>
+template <typename T>
 template <size_t N>
-consteval RadixTree<T, L>::RadixTree(
+consteval StaticTree<T>::StaticTree(
     const KeyValuePair<const char*, T> (&entries)[N]
 ) noexcept {
     static_assert(N > 0, "RadixTrie must contain at least one entry");
@@ -192,9 +191,9 @@ consteval RadixTree<T, L>::RadixTree(
     m_nodes  = std::define_static_array(std::span(nodes, nodes_num)).data();
 }
 
-template <typename T, LifeTime L>
-template <RadixTree<T, L>::next_char_func_t FNextChar>
-constexpr const T* RadixTree<T, L>::Get(const char* key) const noexcept {
+template <typename T>
+template <StaticTree<T>::next_char_func_t FNextChar>
+constexpr const T* StaticTree<T>::Get(const char* key) const noexcept {
     /* A null key can never match anything */
     assert(key != nullptr && "nullptr key can't match anything");
 
@@ -261,9 +260,9 @@ constexpr const T* RadixTree<T, L>::Get(const char* key) const noexcept {
     }
 }
 
-template <typename T, LifeTime L>
-template <RadixTree<T, L>::next_char_func_t FNextChar>
-constexpr const T* RadixTree<T, L>::Get(
+template <typename T>
+template <StaticTree<T>::next_char_func_t FNextChar>
+constexpr const T* StaticTree<T>::Get(
     const char* key, size_t len
 ) const noexcept {
     assert(key != nullptr && "nullptr key can't match anything");
