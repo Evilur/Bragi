@@ -13,10 +13,10 @@ class Array {
 public:
     constexpr explicit Array(size_t capacity) noexcept;
 
-    constexpr Array(const Array & other) noexcept;
-    constexpr Array &operator=(const Array & other) noexcept;
-    constexpr Array(Array && other) noexcept;
-    constexpr Array &operator=(Array && other) noexcept;
+    constexpr Array(const Array& other) noexcept;
+    constexpr Array &operator=(const Array& other) noexcept;
+    constexpr Array(Array&& other) noexcept;
+    constexpr Array &operator=(Array&& other) noexcept;
 
     virtual constexpr ~Array() noexcept;
 
@@ -52,7 +52,7 @@ private:
 
 template <typename T>
 constexpr Array<T>::Array(const size_t capacity) noexcept
-: m_capacity(capacity), m_array(rune::malloc<T>(capacity))
+: m_array(rune::malloc<T>(capacity)), m_capacity(capacity)
 { assert(capacity > 0); }
 
 template <typename T>
@@ -61,7 +61,8 @@ noexcept : Array(other.m_capacity) {
     if constexpr (std::is_trivially_copyable_v<T>)
         rune::memcpy(m_array, other.m_array, sizeof(T) * other.m_size);
     else
-        rune::copy(m_array, other.m_array, other.m_size);
+        rune::uninitialized_copy(m_array, other.m_array, other.m_size);
+
     m_size = other.m_size;
 }
 
@@ -97,7 +98,7 @@ Array<T>::operator=(const Array& other) noexcept {
     if constexpr (std::is_trivially_copyable_v<T>)
         rune::memcpy(m_array, other.m_array, sizeof(T) * m_size);
     else
-        rune::copy(m_array, other.m_array, m_size);
+        rune::uninitialized_copy(m_array, other.m_array, m_size);
 
     /* Return the reference to this */
     return *this;
@@ -107,8 +108,7 @@ template <typename T>
 constexpr Array<T>::Array(Array&& other)
 noexcept : m_capacity(other.m_capacity),
     m_size(other.m_size),
-    m_array(other.m_array)
-{ other.m_array = nullptr; }
+    m_array(other.m_array) { other.m_array = nullptr; }
 
 template <typename T>
 constexpr Array<T>&
@@ -156,7 +156,7 @@ constexpr void Array<T>::Push(T&& element) noexcept {
     if constexpr (std::is_trivially_copyable_v<T>)
         m_array[m_size] = rune::move(element);
     else
-        new (m_array + m_size) T(rune::move(element));
+        ::new (m_array + m_size) T(rune::move(element));
 
     /* Update the size */
     ++m_size;
@@ -171,7 +171,7 @@ constexpr void Array<T>::Push(const T& element) noexcept {
     if constexpr (std::is_trivially_copyable_v<T>)
         m_array[m_size] = element;
     else
-        new (m_array + m_size) T(element);
+        ::new (m_array + m_size) T(element);
 
     /* Update the size */
     ++m_size;
@@ -185,13 +185,10 @@ constexpr void Array<T>::Push(
     assert(m_capacity - m_size >= size);
 
     /* Copy elements to the array */
-    if constexpr (std::is_trivially_copyable_v<T>) {
+    if constexpr (std::is_trivially_copyable_v<T>)
         rune::memcpy(m_array + m_size, elements, size * sizeof(T));
-    } else {
-        const T* const array_ptr = m_array + m_size;
-        for (size_t i = 0; i < size; ++i)
-            new (array_ptr + i) T(elements[i]);
-    }
+    else
+        rune::uninitialized_copy(m_array + m_size, elements, size);
 
     /* Increase the size */
     m_size += size;
@@ -207,8 +204,14 @@ const noexcept { return m_array[index]; }
 
 template <typename T>
 constexpr void Array<T>::Destroy()
-noexcept { rune::destroy(m_array, m_size); }
+noexcept {
+    if (m_array != nullptr)
+        rune::destroy(m_array, m_size);
+}
 
 template <typename T>
 constexpr void Array<T>::Free()
-noexcept { rune::free(m_array, m_capacity); }
+noexcept {
+    if (m_array != nullptr)
+        rune::free(m_array, m_capacity);
+}

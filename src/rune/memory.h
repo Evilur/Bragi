@@ -2,8 +2,8 @@
 
 #include "rune/detail/compare.h"
 #include "rune/detail/find.h"
+#include "rune/move.h"
 
-#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -28,7 +28,16 @@ constexpr T* mempbrk(T* buffer, size_t size, const char (&brk)[N]) noexcept;
 constexpr void* memcpy(void* dest, const void* src, size_t size) noexcept;
 
 template <typename T>
-constexpr T* copy(T* dest, const T* src, size_t size) noexcept;
+constexpr T* copy(T* dest, const T* src, size_t count) noexcept
+requires (std::is_copy_assignable_v<T>);
+
+template <typename T>
+constexpr T* uninitialized_copy(T* dest, const T* src, size_t count) noexcept
+requires (std::is_copy_constructible_v<T>);
+
+template <typename T>
+constexpr T* uninitialized_move(T* dest, const T* src, size_t count) noexcept
+requires (std::is_move_constructible_v<T>);
 
 /********************/
 /** Initializations */
@@ -116,12 +125,27 @@ constexpr void* memcpy(
 }
 
 template <typename T>
-constexpr T* copy(T* dest, const T* src, size_t count) noexcept {
-    if consteval {
-        for (; count > 0; --count, ++dest, ++src)
-            *dest = *src;
-        return dest;
-    } else { return std::copy_n(src, count, dest); }
+constexpr T* copy(T* dest, const T* src, size_t count) noexcept
+requires (std::is_copy_assignable_v<T>) {
+    for (; count > 0; --count, ++dest, ++src)
+        *dest = *src;
+    return dest;
+}
+
+template <typename T>
+constexpr T* uninitialized_copy(T* dest, const T* src, size_t count) noexcept
+requires (std::is_copy_constructible_v<T>) {
+    for (; count > 0; --count, ++dest, ++src)
+        ::new (dest) T(*src);
+    return dest;
+}
+
+template <typename T>
+constexpr T* uninitialized_move(T* dest, const T* src, size_t count) noexcept
+requires (std::is_move_constructible_v<T>) {
+    for (; count > 0; --count, ++dest, ++src)
+        ::new (dest) T(rune::move(*src));
+    return dest;
 }
 
 } // namespace rune

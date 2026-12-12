@@ -16,8 +16,8 @@ template <size_t N>
 class StaticFormatter final {
 struct chunk_t;
 public:
-    const chunk_t* const* chunks;
-    size_t chunksNum;
+    const chunk_t* chunks = nullptr;
+    size_t chunksNum = 0;
 
     PREVENT_COPY_AND_MOVE(StaticFormatter);
     consteval StaticFormatter(const char (&format)[N]) noexcept;
@@ -37,7 +37,10 @@ private:
         ) const noexcept;
     };
 
-    struct substitution_t final : chunk_t {
+    struct substitution_t final : public chunk_t {
+        const char* const string;
+        const size_t stringSize;
+
         ALLOW_COPY_ALLOW_MOVE(substitution_t);
         consteval substitution_t(const char* ptr, size_t size) noexcept;
         constexpr ~substitution_t() noexcept final = default;
@@ -47,7 +50,7 @@ private:
         ) const noexcept final;
     };
 
-    struct string_t final : chunk_t {
+    struct string_t final : public chunk_t {
         const char* const string;
         const size_t stringSize;
 
@@ -73,8 +76,7 @@ noexcept {
     const size_t size = N - 1;
 
     /* Create dynamic arrays to store strings and substitutions */
-    DynamicArray<const string_t*> strings(32);
-    DynamicArray<const substitution_t*> substitutions(32);
+    DynamicArray<const chunk_t*> format_chunks(32);
 
     /* Get the strings and substitutions */
     for (size_t i = 0; i < size; ++i) {
@@ -97,7 +99,9 @@ noexcept {
             }
 
             /* Save the substitution */
-            substitutions.Push(nullptr);
+            format_chunks.Push(std::define_static_object(
+                substitution_t(start_ptr, i - start_index)
+            ));
         } else {
             /* Save the start of the string */
             const char* const start_ptr = format + i;
@@ -107,12 +111,12 @@ noexcept {
             while (i < size && format[i] != '{') i++;
 
             /* Save the string */
-            strings.Push(nullptr);
+            format_chunks.Push(nullptr);
         }
     }
 
     /* Save the chunks to the static memory */
-
+    chunksNum = format_chunks.Size();
 }
 
 template <size_t N>
@@ -122,7 +126,7 @@ inline void StaticFormatter<N>::Print(Args... args) const noexcept {
 
     char buffer[1024];
     for (size_t i = 0; i < chunksNum; ++i) {
-        const chunk_t* chunk = chunks[i];
+        //const chunk_t* chunk = chunks[i];
         //const size_t len = chunk->Get(buffer, 1024);
         buffer[0] = '\0';
         printf("%s\n-------\n", buffer);
@@ -132,7 +136,9 @@ inline void StaticFormatter<N>::Print(Args... args) const noexcept {
 template <size_t N>
 consteval StaticFormatter<N>::substitution_t::substitution_t(
     const char* const ptr, const size_t size
-) noexcept {
+) noexcept : string(
+        std::define_static_array(std::span<const char>(ptr, size)).data()
+), stringSize(size) {
 }
 
 template <size_t N>

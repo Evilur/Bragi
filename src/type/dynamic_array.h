@@ -9,10 +9,10 @@
  * @author Evilur <the.evilur@gmail.com>
  */
 template <typename T>
-class DynamicArray final : private Array<T> {
+class DynamicArray final : public Array<T> {
 public:
+    using Array<T>::Array;
     constexpr DynamicArray() noexcept;
-    constexpr explicit DynamicArray(size_t capacity) noexcept = default;
 
     constexpr DynamicArray(const DynamicArray & other) noexcept = default;
     constexpr DynamicArray &operator=(const DynamicArray & other)
@@ -39,7 +39,7 @@ noexcept : Array<T>(8) { }
 template <typename T>
 constexpr void DynamicArray<T>::Push(T&& element) noexcept {
     /* Check for a free space */
-    if (this->Size() == this->_capacity) Expand(this->m_capacity * 2);
+    if (this->Size() == this->m_capacity) Expand(this->m_capacity * 2);
 
     /* Call for a basic type */
     Array<T>::Push(rune::move(element));
@@ -84,14 +84,14 @@ constexpr void DynamicArray<T>::Expand(size_t new_capacity) noexcept {
         if constexpr (std::is_trivially_copyable_v<T>)
             rune::memcpy(new_array, this->m_array, sizeof(T) * this->Size());
         else
-            rune::copy(new_array, this->m_array, this->Size());
+            rune::uninitialized_move(new_array, this->m_array, this->Size());
 
         /* Destroy all the old objects and free the old memory */
         this->Destroy();
         this->Free();
 
         /* Set the new buffer */
-        this->m_array = this->new_array;
+        this->m_array = new_array;
     }
 
     /* Update the capacity */
