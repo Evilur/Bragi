@@ -52,14 +52,14 @@ private:
 
 template <typename T>
 constexpr Array<T>::Array(const size_t capacity) noexcept
-: m_array(base::malloc<T>(capacity)), m_capacity(capacity)
+: m_array(base::malloc<T[]>(capacity)), m_capacity(capacity)
 { assert(capacity > 0); }
 
 template <typename T>
 constexpr Array<T>::Array(const Array& other)
 noexcept : Array(other.m_capacity) {
     if constexpr (std::is_trivially_copyable_v<T>)
-        base::memcpy(m_array, other.m_array, sizeof(T) * other.m_size);
+        base::memcpy(m_array, other.m_array, other.m_size);
     else
         base::uninitialized_copy(m_array, other.m_array, other.m_size);
 
@@ -86,7 +86,7 @@ Array<T>::operator=(const Array& other) noexcept {
         } else {
             if (!base::mexpand(m_array, m_capacity, other.m_capacity)) {
                 Free();
-                m_array = base::malloc<T>(other.m_capacity);
+                m_array = base::malloc<T[]>(other.m_capacity);
             }
         }
 
@@ -96,7 +96,7 @@ Array<T>::operator=(const Array& other) noexcept {
 
     /* Copy the objects */
     if constexpr (std::is_trivially_copyable_v<T>)
-        base::memcpy(m_array, other.m_array, sizeof(T) * m_size);
+        base::memcpy(m_array, other.m_array, m_size);
     else
         base::uninitialized_copy(m_array, other.m_array, m_size);
 
@@ -186,7 +186,7 @@ constexpr void Array<T>::Push(
 
     /* Copy elements to the array */
     if constexpr (std::is_trivially_copyable_v<T>)
-        base::memcpy(m_array + m_size, elements, size * sizeof(T));
+        base::memcpy(m_array + m_size, elements, size);
     else
         base::uninitialized_copy(m_array + m_size, elements, size);
 
@@ -206,12 +206,12 @@ template <typename T>
 constexpr void Array<T>::Destroy()
 noexcept {
     if (m_array != nullptr)
-        base::destroy(m_array, m_size);
+        base::destroy<T[]>(m_array, m_size);
 }
 
 template <typename T>
 constexpr void Array<T>::Free()
 noexcept {
     if (m_array != nullptr)
-        base::free(m_array, m_capacity);
+        base::free<T[]>(m_array, m_capacity);
 }

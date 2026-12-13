@@ -11,25 +11,35 @@
 namespace base {
 
 template <typename T>
-constexpr T* malloc() noexcept;
+constexpr std::remove_extent_t<T>* malloc() noexcept
+requires (!std::is_array_v<T>);
 template <typename T>
-constexpr T* malloc(size_t count) noexcept;
+constexpr std::remove_extent_t<T>* malloc(size_t count) noexcept
+requires (std::is_array_v<T>);
 
 template <typename T>
-constexpr bool mexpand(T* ptr, size_t old_count, size_t new_count) noexcept;
+constexpr bool mexpand(
+    T* ptr, size_t old_count, size_t new_count
+) noexcept;
 
 template <typename T>
-constexpr void mshrink(T* ptr, size_t old_count, size_t new_count) noexcept;
+constexpr void mshrink(
+    T* ptr, size_t old_count, size_t new_count
+) noexcept;
 
 template <typename T>
-constexpr void free(T* ptr) noexcept;
+constexpr void free(T* ptr) noexcept
+requires (!std::is_array_v<T>);
 template <typename T>
-constexpr void free(T* ptr, size_t count) noexcept;
+constexpr void free(std::remove_extent_t<T>* ptr, size_t count) noexcept
+requires (std::is_array_v<T>);
 
 template <typename T>
-constexpr void destroy(T* ptr) noexcept;
+constexpr void destroy(T* ptr) noexcept
+requires (!std::is_array_v<T>);
 template <typename T>
-constexpr void destroy(T* ptr, size_t count) noexcept;
+constexpr void destroy(std::remove_extent_t<T>* ptr, size_t count) noexcept
+requires (std::is_array_v<T>);
 
 template <typename T, typename... Args>
 constexpr T* create(Args&&... args) noexcept
@@ -42,7 +52,8 @@ namespace detail { void alloc_abort() noexcept; }
 /********************/
 
 template <typename T>
-constexpr T* malloc() noexcept {
+constexpr std::remove_extent_t<T>* malloc() noexcept
+requires (!std::is_array_v<T>) {
     /* Allocate the memory */
     if consteval {
         return std::allocator<T>().allocate(1);
@@ -54,16 +65,20 @@ constexpr T* malloc() noexcept {
 }
 
 template <typename T>
-constexpr T* malloc(const size_t count) noexcept {
+constexpr std::remove_extent_t<T>* malloc(const size_t count) noexcept
+requires (std::is_array_v<T>) {
+    using extentless_t = std::remove_extent_t<T>;
+
     /* Check for the invalid size */
     assert(count > 0);
 
     /* Allocate the memory */
     if consteval {
-        return std::allocator<T>().allocate(count);
+        return std::allocator<extentless_t>().allocate(count);
     } else {
-        T* const allocated =
-            (T*)::aligned_alloc(alignof(T), sizeof(T) * count);
+        extentless_t* const allocated = (extentless_t*)::aligned_alloc(
+            alignof(extentless_t), sizeof(extentless_t) * count
+        );
         if (allocated == nullptr) detail::alloc_abort();
         return allocated;
     }
@@ -73,18 +88,27 @@ template <typename T>
 constexpr bool mexpand(
     T* const ptr, const size_t old_count, const size_t new_count
 ) noexcept {
-    assert(!"Not implemented yet");
+    using extentless_t = std::remove_extent_t<T>;
+
+    if consteval {
+        /* This is impossible in that context */
+        return false;
+    } else {
+        assert(!"Not implemented yet");
+    }
 }
 
 template <typename T>
-constexpr bool mshrink(
+constexpr void mshrink(
     T* const ptr, const size_t old_count, const size_t new_count
 ) noexcept {
+    using extentless_t = std::remove_extent_t<T>;
     assert(!"Not implemented yet");
 }
 
 template <typename T>
-constexpr void free(T* ptr) noexcept {
+constexpr void free(T* ptr) noexcept
+requires (!std::is_array_v<T>) {
     if consteval {
         std::allocator<T>().deallocate(ptr, 1);
     } else {
@@ -93,31 +117,38 @@ constexpr void free(T* ptr) noexcept {
 }
 
 template <typename T>
-constexpr void free(T* ptr, const size_t count)
-noexcept {
+constexpr void free(std::remove_extent_t<T>* ptr, const size_t count) noexcept
+requires (std::is_array_v<T>) {
+    using extentless_t = std::remove_extent_t<T>;
     if consteval {
-        std::allocator<T>().deallocate(ptr, count);
+        std::allocator<extentless_t>().deallocate(ptr, count);
     } else {
-        ::free_aligned_sized(ptr, alignof(T), sizeof(T) * count);
+        ::free_aligned_sized(
+            ptr, alignof(extentless_t), sizeof(extentless_t) * count
+        );
     }
 }
 
 template <typename T>
-constexpr void destroy(T* const ptr) noexcept {
+constexpr void destroy(T* const ptr) noexcept
+requires (!std::is_array_v<T>) {
     if constexpr (!std::is_trivially_destructible_v<T>)
         ptr->~T();
 }
 
 template <typename T>
-constexpr void destroy(T* const ptr, const size_t count) noexcept {
-    if constexpr (!std::is_trivially_destructible_v<T>)
+constexpr void destroy(std::remove_extent_t<T>* const ptr, const size_t count)
+noexcept
+requires (std::is_array_v<T>) {
+    using extentless_t = std::remove_extent_t<T>;
+    if constexpr (!std::is_trivially_destructible_v<extentless_t>)
         for (size_t i = 0; i < count; ++i)
-            ptr[i].~T();
+            ptr[i].~extentless_t();
 }
 
 template <typename T, typename... Args>
 constexpr T* create(Args&&... args) noexcept
-requires (!std::is_array_v<T>){
+requires (!std::is_array_v<T>) {
     /* Allocate the memory */
     T* const buffer = base::malloc<T>();
 

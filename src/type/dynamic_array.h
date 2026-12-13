@@ -78,11 +78,11 @@ constexpr void DynamicArray<T>::Expand(size_t new_capacity) noexcept {
     /* Create a new array with the new capacity, and update the capacity */
     if (!base::mexpand(this->m_array, this->m_capacity, new_capacity)) {
         /* If we can't expand in-place, create a new buffer */
-        T* const new_array = base::malloc<T>(new_capacity);
+        T* const new_array = base::malloc<T[]>(new_capacity);
 
         /* Copy the objects */
         if constexpr (std::is_trivially_copyable_v<T>)
-            base::memcpy(new_array, this->m_array, sizeof(T) * this->Size());
+            base::memcpy(new_array, this->m_array, this->Size());
         else
             base::uninitialized_move(new_array, this->m_array, this->Size());
 

@@ -9,8 +9,8 @@ int main() {
     std::set_terminate(on_terminate);
 
     printf("START\n");
-    base::printf<"{}ints: {}{:+}{}\ndummy: {{}}\nfloat: {}\n{}">(
-        "start:\n", 1, 2, 3, 14.88, "end"
+    base::printf<"{}ints: {}{:+}{}dummy: {{}}float: {}{}">(
+        "start", 1, 2, 3, 14.88, "end"
     );
     printf("END\n");
 

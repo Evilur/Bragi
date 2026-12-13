@@ -25,7 +25,8 @@ template <typename T, size_t N>
 [[nodiscard]]
 constexpr T* mempbrk(T* buffer, size_t size, const char (&brk)[N]) noexcept;
 
-constexpr void* memcpy(void* dest, const void* src, size_t size) noexcept;
+template <typename T>
+constexpr T* memcpy(T* dest, const T* src, size_t count) noexcept;
 
 template <typename T>
 constexpr T* copy(T* dest, const T* src, size_t count) noexcept
@@ -110,17 +111,15 @@ noexcept {
     }
 }
 
-constexpr void* memcpy(
-    void* const dest, const void* const src, size_t size
-) noexcept {
+template <typename T>
+constexpr T* memcpy(T* dest, const T* src, size_t count) noexcept {
     if consteval {
-        uint8_t* dest_ptr = (uint8_t*)dest;
-        const uint8_t* src_ptr = (const uint8_t*)src;
-        for (; size > 0; ++dest_ptr, ++src_ptr, --size)
-            *dest_ptr = *src_ptr;
-        return dest;
+        T* const dest_start = dest;
+        for (; count > 0; ++dest, ++src, --count)
+            *dest = *src;
+        return dest_start;
     } else {
-        assert(!"Not implemented yet");
+        return (T*)::memcpy(dest, src, sizeof(T) * count);
     }
 }
 
