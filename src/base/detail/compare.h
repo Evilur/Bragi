@@ -1,13 +1,13 @@
 #pragma once
 
-#include "rune/char.h"
-#include "rune/detail/detail.h"
+#include "base/char.h"
+#include "base/detail/detail.h"
 #include "simd/memory_page.h"
 #include "simd/simd.h"
 
 #include <cstddef>
 
-namespace rune::detail {
+namespace base::detail {
 
 template <typename T, OperationType CompareType, bool IgnoreSize>
 requires (std::is_same_v<T, bool> || std::is_same_v<T, int32_t>)
@@ -65,7 +65,7 @@ inline T compare(
         else if constexpr (IgnoreSize)
             room = memory_page::get_room(x1, x2);
         else
-            room = rune::min(memory_page::get_room(x1, x2), size);
+            room = base::min(memory_page::get_room(x1, x2), size);
         const size_t total = room;
 
         /* Compare blocks using 64-512 bit registers for 8-64 bytes per time */
@@ -88,8 +88,8 @@ inline T compare(
                 /* For ignore case compare */
                 if constexpr (CompareType == OperationType::STRCASE) {
                     /* Check for a swapped case of ascii alphabet */
-                    if (const unsigned char c1 = rune::ascii_to_lower(*x1),
-                                            c2 = rune::ascii_to_lower(*x2);
+                    if (const unsigned char c1 = base::ascii_to_lower(*x1),
+                                            c2 = base::ascii_to_lower(*x2);
                         c1 != c2
                     ) {
                         if constexpr (std::is_same_v<T, bool>)
@@ -205,4 +205,4 @@ inline bool compare_block(
     return false;
 }
 
-} // namespace rune::detail
+} // namespace base::detail

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "util/arch_traits.h"
+#include "trait/arch_traits.h"
 
 #include <immintrin.h>
 

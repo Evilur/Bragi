@@ -1,7 +1,7 @@
 #pragma once
 
-#include "rune/string.h"
-#include "rune/memory.h"
+#include "base/string.h"
+#include "base/memory.h"
 
 #include <cstring>
 #include <string_view>
@@ -104,7 +104,7 @@ template <typename T,
     std::enable_if_t<std::is_same_v<T, const char*> ||
     std::is_same_v<T, char*>, int>>
 constexpr String::String(const T string)
-noexcept : String(string, string != nullptr ? rune::strlen(string) : 0) { }
+noexcept : String(string, string != nullptr ? base::strlen(string) : 0) { }
 
 template <size_t N>
 constexpr String::String(const char (&string)[N])
@@ -113,14 +113,14 @@ noexcept : String(string, N - 1) { }
 constexpr String::String(const char* string, const size_t length)
 noexcept : String(length) {
     if (string == nullptr) return;
-    rune::memcpy(_string, string, length);
+    base::memcpy(_string, string, length);
     _string[_length] = '\0';
 }
 
 constexpr String::String(const String& other)
 noexcept : _string(new char[other._length + 1]), _length(other._length) {
     /* Assign a new data */
-    rune::memcpy(_string, other._string, other._length);
+    base::memcpy(_string, other._string, other._length);
     _string[_length] = '\0';
 }
 
@@ -140,7 +140,7 @@ constexpr String& String::operator=(const String& other) noexcept {
     } else {
         /* Assign a new data */
         _string = new char[other._length + 1];
-        rune::memcpy(_string, other._string, other._length + 1);
+        base::memcpy(_string, other._string, other._length + 1);
         _length = other._length;
     }
 
@@ -182,38 +182,38 @@ constexpr String String::operator+(const char* const other) const {
 
     const size_t other_length = strlen(other);
     String result(_length + other_length);
-    rune::memcpy(result._string, _string, _length);
-    rune::memcpy(result._string + _length, other, other_length);
+    base::memcpy(result._string, _string, _length);
+    base::memcpy(result._string + _length, other, other_length);
     return result;
 }
 
 constexpr bool String::operator==(const String& other) const noexcept {
-    return _length == other._length && rune::strneq(_string, other._string, _length);
+    return _length == other._length && base::strneq(_string, other._string, _length);
 }
 
 template <typename T,
     std::enable_if_t<std::is_same_v<T, const char*> ||
     std::is_same_v<T, char*>, int>>
 constexpr bool String::operator==(const T other) const
-noexcept { return rune::streq(_string, other); }
+noexcept { return base::streq(_string, other); }
 
 template <size_t N>
 constexpr bool String::operator==(const char (&other)[N]) const
-noexcept { return _length == N - 1 && rune::strneq(_string, other, N - 1); }
+noexcept { return _length == N - 1 && base::strneq(_string, other, N - 1); }
 
 constexpr bool String::operator!=(const String& other) const noexcept {
-    return _length != other._length || !rune::strneq(_string, other._string, _length);
+    return _length != other._length || !base::strneq(_string, other._string, _length);
 }
 
 template <typename T,
     std::enable_if_t<std::is_same_v<T, const char*> ||
     std::is_same_v<T, char*>, int>>
 constexpr bool String::operator!=(const T other) const
-noexcept { return !rune::streq(_string, other); }
+noexcept { return !base::streq(_string, other); }
 
 template <size_t N>
 constexpr bool String::operator!=(const char (&other)[N]) const
-noexcept { return _length != N - 1 || !rune::strneq(_string, other, N - 1); }
+noexcept { return _length != N - 1 || !base::strneq(_string, other, N - 1); }
 
 constexpr String::operator const char*() const
 noexcept { return _string; }

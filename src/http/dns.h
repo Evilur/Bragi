@@ -1,7 +1,7 @@
 #pragma once
 
 #include "exception/http_exception.h"
-#include "util/class_traits.h"
+#include "trait/class_traits.h"
 #include "util/logger.h"
 #include "type/string.h"
 
@@ -18,7 +18,7 @@ public:
 };
 
 inline sockaddr_in DNS::Resolve(const char* const hostname) {
-    assert(hostname != nullptr && !rune::streq(hostname, ""));
+    assert(hostname != nullptr && !base::streq(hostname, ""));
 
     /* Setting up hints : 1 entry + IPv4 only */
     addrinfo hints;

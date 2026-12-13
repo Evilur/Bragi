@@ -4,7 +4,7 @@
 #include "http/http_transport.h"
 #include "type/nullable.h"
 #include "type/radix_tree.h"
-#include "util/class_traits.h"
+#include "trait/class_traits.h"
 
 #include <cstdint>
 #include <cstring>
@@ -225,7 +225,7 @@ inline HttpResponse::ParseResult HttpResponse::ReadHttp11ResponseLine(
     const char* buffer_ptr = buffer;
 
     /* Check for the right http first bytes */
-    if (!rune::strneq(buffer_ptr, http_first_bytes,
+    if (!base::strneq(buffer_ptr, http_first_bytes,
                       sizeof(http_first_bytes) - 1))
         return INVALID;
 
@@ -243,7 +243,7 @@ inline HttpResponse::ParseResult HttpResponse::ReadHttp11ResponseLine(
     /* Read the response status code */
     const char* after_status_code;
     bool status_code_overflow;
-    m_status_code = rune::stoi<uint16_t>(
+    m_status_code = base::stoi<uint16_t>(
         buffer_ptr, size_t(buffer_end - buffer_ptr),
         after_status_code, status_code_overflow
     );
@@ -380,18 +380,18 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
              * If it statts with right bytes
              * But it is not a full string, return NEED_MORE
              * If all is OK, go next */
-            if (rune::strncaseeq(
+            if (base::strncaseeq(
                     buffer, close_value,
-                    rune::min(sizeof(close_value) - 1, buffer_size)
+                    base::min(sizeof(close_value) - 1, buffer_size)
                 )) {
                 if (buffer_size < sizeof(close_value) - 1 + 2)
                     return NEED_MORE;
 
                 m_is_connection_close = true;
                 buffer += sizeof(close_value) - 1;
-            } else if (rune::strncaseeq(
+            } else if (base::strncaseeq(
                 buffer, keep_alive_value,
-                rune::min(sizeof(keep_alive_value) - 1, buffer_size)
+                base::min(sizeof(keep_alive_value) - 1, buffer_size)
             )) {
                 if (buffer_size < sizeof(keep_alive_value) - 1 + 2)
                     return NEED_MORE;
@@ -410,7 +410,7 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
         case CONTENT_LENGTH: {
             const char* end_ptr;
             bool content_length_overflow;
-            m_content_length = rune::stoi<uint64_t>(
+            m_content_length = base::stoi<uint64_t>(
                 buffer, size_t(buffer_end - buffer),
                 end_ptr, content_length_overflow
             );
@@ -429,9 +429,9 @@ inline HttpResponse::ParseResult HttpResponse::HandleHeaderValue(
              * If it statts with right bytes
              * But it is not a full string, return NEED_MORE
              * If all is OK, go next */
-            if (rune::strncaseeq(
+            if (base::strncaseeq(
                     buffer, chunked_value,
-                    rune::min(sizeof(chunked_value) - 1, buffer_size)
+                    base::min(sizeof(chunked_value) - 1, buffer_size)
                 )) {
                 if (buffer_size < sizeof(chunked_value) - 1 + 2)
                     return NEED_MORE;
@@ -576,7 +576,7 @@ HttpResponse::HeadersToLower(
     }
 
     /* Return the result */
-    return rune::move(entries);
+    return base::move(entries);
 }
 
 inline constexpr RadixTree<HttpResponse::Header> HttpResponse::m_headers {

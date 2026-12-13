@@ -1,6 +1,6 @@
 #pragma once
 
-#include "rune/forward.h"
+#include "base/forward.h"
 #include "util/logger.h"
 
 #include <cassert>
@@ -8,7 +8,7 @@
 #include <cstdlib>
 #include <memory>
 
-namespace rune {
+namespace base {
 
 template <typename T>
 constexpr T* malloc() noexcept;
@@ -119,13 +119,13 @@ template <typename T, typename... Args>
 constexpr T* create(Args&&... args) noexcept
 requires (!std::is_array_v<T>){
     /* Allocate the memory */
-    T* const buffer = rune::malloc<T>();
+    T* const buffer = base::malloc<T>();
 
     /* Create the object */
     if consteval {
-        return std::construct_at<T>(buffer, rune::forward<Args>(args)...);
+        return std::construct_at<T>(buffer, base::forward<Args>(args)...);
     } else {
-        return ::new (buffer) T(rune::forward<Args>(args)...);
+        return ::new (buffer) T(base::forward<Args>(args)...);
     }
 }
 
@@ -134,4 +134,4 @@ inline void detail::alloc_abort() noexcept {
     abort();
 }
 
-} // namespace rune
+} // namespace base

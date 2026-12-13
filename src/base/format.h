@@ -1,8 +1,8 @@
 #pragma once
 
-#include "rune/detail/format.h"
+#include "base/detail/format.h"
 
-namespace rune {
+namespace base {
 
 template <detail::StaticFormatter Formatter, typename... Args>
 void printf(Args... args) noexcept;
@@ -16,4 +16,4 @@ inline void printf(Args... args) noexcept {
     Formatter.Print(args...);
 }
 
-} // namespace rune
+} // namespace base

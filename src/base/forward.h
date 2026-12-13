@@ -2,7 +2,7 @@
 
 #include <type_traits>
 
-namespace rune {
+namespace base {
 
 template <typename T>
 constexpr T&& forward(std::remove_reference_t<T>& arg) noexcept;
@@ -27,4 +27,4 @@ constexpr T&& forward(std::remove_reference_t<T>&& arg) noexcept {
     return (T&&)arg;
 }
 
-} // namespace rune
+} // namespace base

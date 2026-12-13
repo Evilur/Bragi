@@ -1,15 +1,15 @@
 #pragma once
 
-#include "rune/detail/compare.h"
-#include "rune/detail/find.h"
-#include "rune/move.h"
+#include "base/detail/compare.h"
+#include "base/detail/find.h"
+#include "base/move.h"
 
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace rune {
+namespace base {
 
 [[nodiscard]]
 constexpr int32_t memcmp(const void* x1, const void* x2, size_t size) noexcept;
@@ -144,8 +144,8 @@ template <typename T>
 constexpr T* uninitialized_move(T* dest, const T* src, size_t count) noexcept
 requires (std::is_move_constructible_v<T>) {
     for (; count > 0; --count, ++dest, ++src)
-        ::new (dest) T(rune::move(*src));
+        ::new (dest) T(base::move(*src));
     return dest;
 }
 
-} // namespace rune
+} // namespace base

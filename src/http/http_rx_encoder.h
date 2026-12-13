@@ -2,10 +2,10 @@
 
 #include "exception/http_exception.h"
 #include "http/http_transport.h"
-#include "rune/minmax.h"
+#include "base/minmax.h"
 #include "type/nullable.h"
 #include "type/string.h"
-#include "util/class_traits.h"
+#include "trait/class_traits.h"
 
 #include <cstdint>
 
@@ -80,7 +80,7 @@ inline size_t HttpRxEncoder::Plain::Read(HttpTransport* const transport,
     if (*_content_length == 0) return 0;
 
     const size_t received =
-        transport->RawRead(buffer, rune::min(buffer_size, *_content_length));
+        transport->RawRead(buffer, base::min(buffer_size, *_content_length));
     *_content_length -= received;
     return received;
 }
@@ -134,9 +134,9 @@ inline size_t HttpRxEncoder::Chunked::Read(HttpTransport* const transport,
             /* Get the current chunk size */
             const char* after_chunk_size;
             bool chunk_size_overflow;
-            const uint64_t current_chunk_size = rune::hextoi<uint64_t>(
+            const uint64_t current_chunk_size = base::hextoi<uint64_t>(
                 chunk_size_str,
-                rune::min(peeked, sizeof(uint64_t) * 2),
+                base::min(peeked, sizeof(uint64_t) * 2),
                 after_chunk_size,
                 chunk_size_overflow
             );
@@ -187,7 +187,7 @@ inline size_t HttpRxEncoder::Chunked::Read(HttpTransport* const transport,
 
         /* Read the chunk */
         const size_t received = transport->RawRead(
-            buffer, rune::min(size_t(buffer_end - buffer), _current_chunk_size)
+            buffer, base::min(size_t(buffer_end - buffer), _current_chunk_size)
         );
 
         /* If the connection has been closed */

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "rune/move.h"
+#include "base/move.h"
 
 #include <cassert>
 #include <type_traits>
@@ -76,14 +76,14 @@ noexcept {
 template <typename T>
 requires (!std::is_pointer_v<T>)
 inline Nullable<T>::Nullable(T&& value)
-noexcept { Construct(rune::move(value)); }
+noexcept { Construct(base::move(value)); }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
 inline Nullable<T>& Nullable<T>::operator=(T&& value)
 noexcept {
-    if (_has_value) *Ptr() = rune::move(value);
-    else Construct(rune::move(value));
+    if (_has_value) *Ptr() = base::move(value);
+    else Construct(base::move(value));
     return *this;
 }
 
@@ -123,7 +123,7 @@ requires (!std::is_pointer_v<T>)
 inline Nullable<T>::Nullable(Nullable&& other)
 noexcept {
     if (other._has_value) {
-        Construct(rune::move(*other));
+        Construct(base::move(*other));
         other.Reset();
     }
 }
@@ -135,12 +135,12 @@ noexcept {
     if (this == &other) return *this;
     if (_has_value) {
         if (other._has_value) {
-            *Ptr() = rune::move(*other);
+            *Ptr() = base::move(*other);
             other.Reset();
         } else Reset();
     } else {
         if (other._has_value) {
-            Construct(rune::move(*other));
+            Construct(base::move(*other));
             other.Reset();
         }
     }
@@ -193,7 +193,7 @@ noexcept { new (_storage) T(value); _has_value = true; }
 template <typename T>
 requires (!std::is_pointer_v<T>)
 inline void Nullable<T>::Construct(T&& value)
-noexcept { new (_storage) T(rune::move(value)); _has_value = true; }
+noexcept { new (_storage) T(base::move(value)); _has_value = true; }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)

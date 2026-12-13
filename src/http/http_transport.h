@@ -1,11 +1,11 @@
 #pragma once
 
 #include "socket/tcp_socket.h"
-#include "rune/minmax.h"
+#include "base/minmax.h"
 #include "type/string.h"
 #include "type/time/monothonic_time.h"
 #include "type/time/time.h"
-#include "util/class_traits.h"
+#include "trait/class_traits.h"
 
 #include <cassert>
 #include <cstdint>
@@ -162,7 +162,7 @@ inline void HttpTransport::RawWrite(const char* buffer,
 
         /* Calculate the chunk size */
         const size_t chunk_size =
-            rune::min(buffer_size, size_t(_tx_buffer_end - _tx_ptr));
+            base::min(buffer_size, size_t(_tx_buffer_end - _tx_ptr));
 
         /* Write the chunk */
         memcpy(_tx_ptr, buffer, chunk_size);
@@ -201,7 +201,7 @@ inline size_t HttpTransport::RawRead(char* const buffer,
     if (_rx_ptr != _rx_end) {
         /* Calc the chunk size */
         const size_t chunk_size =
-            rune::min(buffer_size, size_t(_rx_end - _rx_ptr));
+            base::min(buffer_size, size_t(_rx_end - _rx_ptr));
 
         /* Copy the pending data from the buffer */
         memcpy(buffer, _rx_ptr, chunk_size);

@@ -1,6 +1,6 @@
 #pragma once
 
-namespace rune {
+namespace base {
 
 constexpr unsigned char ascii_to_lower(unsigned char c) noexcept ;
 
@@ -18,4 +18,4 @@ constexpr char ascii_to_lower(const char c) noexcept {
     );
 }
 
-} // namespace rune
+} // namespace base

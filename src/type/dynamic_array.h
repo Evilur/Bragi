@@ -1,7 +1,7 @@
 #pragma once
 
-#include "rune/memory.h"
-#include "rune/new.h"
+#include "base/memory.h"
+#include "base/new.h"
 #include "type/array.h"
 
 /**
@@ -42,7 +42,7 @@ constexpr void DynamicArray<T>::Push(T&& element) noexcept {
     if (this->Size() == this->m_capacity) Expand(this->m_capacity * 2);
 
     /* Call for a basic type */
-    Array<T>::Push(rune::move(element));
+    Array<T>::Push(base::move(element));
 }
 
 template <typename T>
@@ -76,15 +76,15 @@ constexpr void DynamicArray<T>::Expand(size_t new_capacity) noexcept {
     assert(new_capacity > this->m_capacity);
 
     /* Create a new array with the new capacity, and update the capacity */
-    if (!rune::mexpand(this->m_array, this->m_capacity, new_capacity)) {
+    if (!base::mexpand(this->m_array, this->m_capacity, new_capacity)) {
         /* If we can't expand in-place, create a new buffer */
-        T* const new_array = rune::malloc<T>(new_capacity);
+        T* const new_array = base::malloc<T>(new_capacity);
 
         /* Copy the objects */
         if constexpr (std::is_trivially_copyable_v<T>)
-            rune::memcpy(new_array, this->m_array, sizeof(T) * this->Size());
+            base::memcpy(new_array, this->m_array, sizeof(T) * this->Size());
         else
-            rune::uninitialized_move(new_array, this->m_array, this->Size());
+            base::uninitialized_move(new_array, this->m_array, this->Size());
 
         /* Destroy all the old objects and free the old memory */
         this->Destroy();

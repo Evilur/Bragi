@@ -1,9 +1,9 @@
 #pragma once
 
 #include "simd/simd_types.h"
+#include "trait/arch_traits.h"
+#include "trait/class_traits.h"
 #include "type/bitmask.h"
-#include "util/arch_traits.h"
-#include "util/class_traits.h"
 
 #include <cstddef>
 #include <cstdint>

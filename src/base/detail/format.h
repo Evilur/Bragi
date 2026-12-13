@@ -1,16 +1,16 @@
 #pragma once
 
-#include "rune/memory.h"
+#include "base/memory.h"
 #include "type/dynamic_array.h"
 #include "type/nullable.h"
-#include "util/class_traits.h"
+#include "trait/class_traits.h"
 
 #include <cstddef>
 #include <cstdio>
 #include <meta>
 #include <span>
 
-namespace rune::detail {
+namespace base::detail {
 
 template <size_t N>
 class StaticFormatter final {
@@ -159,9 +159,9 @@ template <size_t N>
 inline size_t StaticFormatter<N>::string_t::Get(
     char* const buffer, const size_t size
 ) const noexcept {
-    const size_t copy_size = rune::min(size, stringSize);
-    rune::memcpy(buffer, string, copy_size);
+    const size_t copy_size = base::min(size, stringSize);
+    base::memcpy(buffer, string, copy_size);
     return copy_size;
 }
 
-} // namespace rune::detail
+} // namespace base::detail

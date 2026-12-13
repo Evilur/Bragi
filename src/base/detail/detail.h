@@ -2,8 +2,8 @@
 
 #include <cstdint>
 
-namespace rune::detail {
+namespace base::detail {
 
 enum class OperationType : uint8_t { MEMORY, STRING, STRCASE };
 
-} // namespace rune::detail
+} // namespace base::detail

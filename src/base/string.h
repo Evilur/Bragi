@@ -1,15 +1,15 @@
 #pragma once
 
-#include "rune/char.h"
-#include "rune/detail/compare.h"
-#include "rune/detail/find.h"
-#include "rune/detail/stoi.h"
+#include "base/char.h"
+#include "base/detail/compare.h"
+#include "base/detail/find.h"
+#include "base/detail/stoi.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace rune {
+namespace base {
 
 [[nodiscard]]
 constexpr int32_t strcmp(const char* x1, const char* x2) noexcept;
@@ -463,4 +463,4 @@ constexpr T hextoi(
     );
 }
 
-} // namespace rune
+} // namespace base

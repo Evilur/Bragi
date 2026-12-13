@@ -5,7 +5,7 @@
 #include <limits>
 #include <type_traits>
 
-namespace rune::detail {
+namespace base::detail {
 
 template <typename T, uint32_t Base, bool IgnoreLength>
 [[nodiscard]]
@@ -87,4 +87,4 @@ constexpr T stoi(
     return overflow ? max : (T)result;
 }
 
-}  // namespace rune::detail
+}  // namespace base::detail

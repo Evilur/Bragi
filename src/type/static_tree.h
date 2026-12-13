@@ -1,9 +1,9 @@
 #pragma once
 
 #include "type/queue.h"
-#include "rune/string.h"
+#include "base/string.h"
 #include "type/key_value_pair.h"
-#include "util/class_traits.h"
+#include "trait/class_traits.h"
 
 #include <cassert>
 #include <cstdint>
@@ -82,7 +82,7 @@ consteval StaticTree<T>::StaticTree(
 
         /* Shift every greater key one slot to the right */
         size_t j = i;
-        while (j > 0 && rune::strcmp(keys[j - 1], key) > 0) {
+        while (j > 0 && base::strcmp(keys[j - 1], key) > 0) {
             keys[j] = keys[j - 1];
             values[j] = values[j - 1];
             --j;

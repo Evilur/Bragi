@@ -4,7 +4,7 @@
 #include "http/http_transport.h"
 #include "type/nullable.h"
 #include "type/string.h"
-#include "util/class_traits.h"
+#include "trait/class_traits.h"
 #include "util/logger.h"
 
 /**
@@ -130,7 +130,7 @@ HttpRequest::SetCookies(const char* const (* const cookies)[2],
     }
 
     /* Replace the old cookies array with a new one */
-    m_cookies = rune::move(new_cookies);
+    m_cookies = base::move(new_cookies);
 
     /* Return the reference to themselve */
     return *this;
@@ -263,5 +263,5 @@ inline void HttpRequest::SaveHeader(const char* const name,
 
     /* If there is not a special header
      * Push the header to the array */
-    m_headers.Push(rune::move(header));
+    m_headers.Push(base::move(header));
 }

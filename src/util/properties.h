@@ -1,6 +1,5 @@
 #pragma once
 
-#include "properties.h"
 #include "util/logger.h"
 
 #include <cstdlib>

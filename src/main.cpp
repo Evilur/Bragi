@@ -1,4 +1,4 @@
-#include "rune/format.h"
+#include "base/format.h"
 
 #include <exception>
 
@@ -9,7 +9,7 @@ int main() {
     std::set_terminate(on_terminate);
 
     printf("START\n");
-    rune::printf<"{}ints: {}{:+}{}\ndummy: {{}}\nfloat: {}\n{}">(
+    base::printf<"{}ints: {}{:+}{}\ndummy: {{}}\nfloat: {}\n{}">(
         "start:\n", 1, 2, 3, 14.88, "end"
     );
     printf("END\n");

@@ -6,7 +6,7 @@
 #include "http/http_response.h"
 #include "http/http_transport.h"
 #include "type/uniq_ptr.h"
-#include "util/class_traits.h"
+#include "trait/class_traits.h"
 
 #include <cstdint>
 

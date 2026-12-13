@@ -1,6 +1,6 @@
 #pragma once
 
-#include "rune/new.h"
+#include "base/new.h"
 #include <type_traits>
 
 /**
@@ -89,8 +89,8 @@ noexcept {
 template<typename T>
 requires (!std::is_array_v<T>)
 constexpr UniqPtr<T>::~UniqPtr() noexcept {
-    rune::destroy<T>(m_ptr);
-    rune::free<T>(m_ptr);
+    base::destroy<T>(m_ptr);
+    base::free<T>(m_ptr);
 }
 
 template<typename T>

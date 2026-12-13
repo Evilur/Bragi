@@ -1,7 +1,7 @@
 #pragma once
 
-#include "rune/move.h"
-#include "util/class_traits.h"
+#include "base/move.h"
+#include "trait/class_traits.h"
 
 #include <cstddef>
 
@@ -50,7 +50,7 @@ constexpr void Queue<T, N>::Push(U&& value) noexcept {
     assert(!IsFull() && "There is no free space in the queue to push");
 
     /* Set the new value */
-    m_data[m_tail] = rune::forward(value);
+    m_data[m_tail] = base::forward(value);
 
     /* Increase the size */
     ++m_size;
@@ -65,7 +65,7 @@ constexpr T Queue<T, N>::Pop() noexcept {
     assert(!IsEmpty() && "The queue has no elements to pop");
 
     /* Get the value from the buffer */
-    T value = rune::move(m_data[m_head]);
+    T value = base::move(m_data[m_head]);
 
     /* Decrease the size */
     --m_size;

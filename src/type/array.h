@@ -1,8 +1,8 @@
 #pragma once
 
-#include "rune/memory.h"
-#include "rune/move.h"
-#include "rune/new.h"
+#include "base/memory.h"
+#include "base/move.h"
+#include "base/new.h"
 
 /**
  * A simple implementation of a dynamic array
@@ -52,16 +52,16 @@ private:
 
 template <typename T>
 constexpr Array<T>::Array(const size_t capacity) noexcept
-: m_array(rune::malloc<T>(capacity)), m_capacity(capacity)
+: m_array(base::malloc<T>(capacity)), m_capacity(capacity)
 { assert(capacity > 0); }
 
 template <typename T>
 constexpr Array<T>::Array(const Array& other)
 noexcept : Array(other.m_capacity) {
     if constexpr (std::is_trivially_copyable_v<T>)
-        rune::memcpy(m_array, other.m_array, sizeof(T) * other.m_size);
+        base::memcpy(m_array, other.m_array, sizeof(T) * other.m_size);
     else
-        rune::uninitialized_copy(m_array, other.m_array, other.m_size);
+        base::uninitialized_copy(m_array, other.m_array, other.m_size);
 
     m_size = other.m_size;
 }
@@ -82,11 +82,11 @@ Array<T>::operator=(const Array& other) noexcept {
     if (other.m_capacity != m_capacity) {
         /* Resize the buffer */
         if (other.m_capacity < m_capacity) {
-            rune::mshrink(m_array, m_capacity, other.m_capacity);
+            base::mshrink(m_array, m_capacity, other.m_capacity);
         } else {
-            if (!rune::mexpand(m_array, m_capacity, other.m_capacity)) {
+            if (!base::mexpand(m_array, m_capacity, other.m_capacity)) {
                 Free();
-                m_array = rune::malloc<T>(other.m_capacity);
+                m_array = base::malloc<T>(other.m_capacity);
             }
         }
 
@@ -96,9 +96,9 @@ Array<T>::operator=(const Array& other) noexcept {
 
     /* Copy the objects */
     if constexpr (std::is_trivially_copyable_v<T>)
-        rune::memcpy(m_array, other.m_array, sizeof(T) * m_size);
+        base::memcpy(m_array, other.m_array, sizeof(T) * m_size);
     else
-        rune::uninitialized_copy(m_array, other.m_array, m_size);
+        base::uninitialized_copy(m_array, other.m_array, m_size);
 
     /* Return the reference to this */
     return *this;
@@ -154,9 +154,9 @@ constexpr void Array<T>::Push(T&& element) noexcept {
 
     /* Push the element to the array and increase the size */
     if constexpr (std::is_trivially_copyable_v<T>)
-        m_array[m_size] = rune::move(element);
+        m_array[m_size] = base::move(element);
     else
-        ::new (m_array + m_size) T(rune::move(element));
+        ::new (m_array + m_size) T(base::move(element));
 
     /* Update the size */
     ++m_size;
@@ -186,9 +186,9 @@ constexpr void Array<T>::Push(
 
     /* Copy elements to the array */
     if constexpr (std::is_trivially_copyable_v<T>)
-        rune::memcpy(m_array + m_size, elements, size * sizeof(T));
+        base::memcpy(m_array + m_size, elements, size * sizeof(T));
     else
-        rune::uninitialized_copy(m_array + m_size, elements, size);
+        base::uninitialized_copy(m_array + m_size, elements, size);
 
     /* Increase the size */
     m_size += size;
@@ -206,12 +206,12 @@ template <typename T>
 constexpr void Array<T>::Destroy()
 noexcept {
     if (m_array != nullptr)
-        rune::destroy(m_array, m_size);
+        base::destroy(m_array, m_size);
 }
 
 template <typename T>
 constexpr void Array<T>::Free()
 noexcept {
     if (m_array != nullptr)
-        rune::free(m_array, m_capacity);
+        base::free(m_array, m_capacity);
 }

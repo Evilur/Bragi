@@ -1,12 +1,12 @@
 #pragma once
 
-#include "rune/detail/detail.h"
+#include "base/detail/detail.h"
 #include "simd/memory_page.h"
 #include "simd/simd.h"
 
 #include <cstddef>
 
-namespace rune::detail {
+namespace base::detail {
 
 template <typename T, OperationType FindType, bool IgnoreSize>
 requires (
@@ -96,7 +96,7 @@ inline T* find_chr(
         else if constexpr (IgnoreSize)
             room = memory_page::get_room(ptr);
         else
-            room = rune::min(memory_page::get_room(ptr), size);
+            room = base::min(memory_page::get_room(ptr), size);
         const size_t total = room;
 
         /* Try to find the char in blocks using 64-512 bit registers
@@ -159,7 +159,7 @@ inline T* find_brk(
         else if constexpr (IgnoreSize)
             room = memory_page::get_room(ptr);
         else
-            room = rune::min(memory_page::get_room(ptr), size);
+            room = base::min(memory_page::get_room(ptr), size);
         const size_t total = room;
 
         /* Try to find chars in blocks using 64-512 bit registers
@@ -330,4 +330,4 @@ inline bool find_brk_in_block(
     return false;
 }
 
-} // namespace rune::detail
+} // namespace base::detail
