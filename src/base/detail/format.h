@@ -82,7 +82,7 @@ consteval StaticFormatter<N>::StaticFormatter(const char (&format)[N]) {
         /* If the brace point to the close brace */
         if (brace[0] == '}') {
             /* Check for the unpared close brace */
-            if (brace[1] != '}')
+            if (brace + 1 >= end || brace[1] != '}')
                 throw StaticFormatException(
                     "Error while parsing the formatted string: "
                     "Unpaired '}' character"
@@ -94,7 +94,7 @@ consteval StaticFormatter<N>::StaticFormatter(const char (&format)[N]) {
         }
 
         /* Check for the escaped open brace */
-        if (brace[1] == '{') {
+        if (brace + 1 < end && brace[1] == '{') {
             ++brace;
             continue;
         }
@@ -142,7 +142,9 @@ consteval StaticFormatter<N>::StaticFormatter(const char (&format)[N]) {
             );
 
         /* Save the substitution */
-        substitutions_array.Push(substitution_t(brace + 1, ptr - brace - 1u));
+        substitutions_array.Push(
+            substitution_t(brace + 1, ptr - (brace + 1))
+        );
         chunk_types.Push(ChunkType::SUBSTITUTION);
 
         /* Update the pointers */
