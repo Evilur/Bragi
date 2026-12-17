@@ -4,5 +4,5 @@
 
 class HttpException final : public Exception {
 public:
-    EXCEPTION_COMMON_CONTSTRUCT(HttpException);
+    using Exception::Exception;
 };

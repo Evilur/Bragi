@@ -4,5 +4,5 @@
 
 class TimeException final : public Exception {
 public:
-    EXCEPTION_COMMON_CONTSTRUCT(TimeException);
+    using Exception::Exception;
 };

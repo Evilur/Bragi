@@ -18,6 +18,7 @@ Diagnostics:
       - cert-dcl03-c
       - cppcoreguidelines-avoid-c-arrays
       - cppcoreguidelines-avoid-const-or-ref-data-members
+      - cppcoreguidelines-macro-usage
       - cppcoreguidelines-avoid-do-while
       - cppcoreguidelines-avoid-goto
       - cppcoreguidelines-non-private-member-variables-in-classes
@@ -36,15 +37,6 @@ Diagnostics:
       - google-objc-function-naming
       - google-readability-braces-around-statements
       - google-readability-casting
-      - hicpp-avoid-c-arrays
-      - hicpp-avoid-goto
-      - hicpp-braces-around-statements
-      - hicpp-member-init
-      - hicpp-no-array-decay
-      - hicpp-static-assert
-      - hicpp-uppercase-literal-suffix
-      - hicpp-use-auto
-      - hicpp-vararg
       - llvmlibc-callee-namespace
       - llvmlibc-implementation-in-namespace
       - llvmlibc-inline-function-decl
@@ -68,6 +60,6 @@ Completion:
   AllScopes: Yes
   ArgumentLists: Delimiters
   HeaderInsertion: IWYU
-  CodePatterns: All
+  CodePatterns: None
 InlayHints:
   Enabled: false

@@ -4,5 +4,5 @@
 
 class SocketException final : public Exception {
 public:
-    EXCEPTION_COMMON_CONTSTRUCT(SocketException);
+    using Exception::Exception;
 };
