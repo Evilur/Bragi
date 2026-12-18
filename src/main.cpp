@@ -10,8 +10,19 @@ int main() {
 
     char buffer[1024];
 
-    base::snprintf<"{}\nint: {}{}{}, {}, {}\ndummy: {{}}\nfloat: {}\n{}">(
-        buffer, sizeof(buffer), "start", 1, 2, 3, 123, -123, 14.88, "end"
+    base::snprintf<
+        "String: {}\n"
+        "Integers: {}, {}, {}\n"
+        "Bools: {}, {}\n"
+        "Chars: {}, {}, {}\n"
+        "Pointers: {}, {}"
+    >(
+        buffer, sizeof(buffer),
+        "Hello world!",
+        0, 123, -123,
+        true, false,
+        'x', 'y', 'z',
+        nullptr, on_terminate
     );
 
     puts(buffer);
@@ -60,7 +71,6 @@ int main() {
 }
 
 static void on_terminate() noexcept {
-#if 0
     /* Get the current exception */
     const std::exception_ptr exception = std::current_exception();
 
@@ -75,7 +85,6 @@ static void on_terminate() noexcept {
         FATAL_LOG("Unhandled exception of type '%s':\n%s",
                   typeid(e).name(), e.what());
     } catch (...) { FATAL_LOG("Unhandled unknown exception"); }
-#endif
 }
 
 #if 0

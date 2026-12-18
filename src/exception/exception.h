@@ -1,7 +1,6 @@
 #pragma once
 
 #include "trait/class_traits.h"
-#include "util/logger.h"
 
 #include <exception>
 
@@ -27,10 +26,6 @@ private:
 };
 
 constexpr Exception::Exception(const char* const msg)
-noexcept : m_mgs(msg) {
-    if !consteval {
-        ERROR_LOG("%s", msg);
-    }
-}
+noexcept : m_mgs(msg) { }
 
 constexpr const char* Exception::what() const noexcept { return m_mgs; }

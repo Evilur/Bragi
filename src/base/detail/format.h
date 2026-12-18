@@ -8,6 +8,7 @@
 #include "type/dynamic_array.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <meta>
 #include <span>
@@ -22,6 +23,7 @@ class StaticFormatter final {
 
 public:
     size_t chunksNum;
+    size_t substitutionsNum;
     const ChunkType* chunkTypes;
     const string_t* strings;
     const substitution_t* substitutions;
@@ -85,6 +87,18 @@ private:
         [[nodiscard]]
         size_t ParseFloating(
             char* buffer, size_t size, T floating
+        ) const noexcept;
+
+        [[nodiscard]]
+        size_t ParseBoolean(
+            char* buffer, size_t size, bool boolean
+        ) const noexcept;
+
+        template <typename T>
+        requires (is_char_type<T>)
+        [[nodiscard]]
+        size_t ParseChar(
+            char* buffer, size_t size, T chr
         ) const noexcept;
 
         [[nodiscard]]
@@ -210,8 +224,9 @@ consteval StaticFormatter<N>::StaticFormatter(const char (&format)[N]) {
     strings = std::define_static_array(std::span<string_t>(
          strings_array.Data(), strings_array.Size()
     )).data();
+    substitutionsNum = substitutions_array.Size();
     substitutions = std::define_static_array(std::span<substitution_t>(
-        substitutions_array.Data(), substitutions_array.Size()
+        substitutions_array.Data(), substitutionsNum
     )).data();
 
     /* Save the chunk types to the static memory */
@@ -226,8 +241,7 @@ template <typename... Args>
 inline size_t StaticFormatter<N>::Print(
     char* const buffer, const size_t size, const Args... args
 ) const noexcept {
-    /* Check for zero arguments */
-    if constexpr (sizeof...(args) == 0)
+    if (substitutionsNum != sizeof...(Args))
         throw StaticFormatterException("Invalid arguments number");
 
     /* Create an array of arguments */
@@ -281,13 +295,13 @@ noexcept : ptr(&arg), type(GetType<T>()) { }
 
 template <size_t N>
 template <typename T>
-inline typename StaticFormatter<N>::ArgType
+inline StaticFormatter<N>::ArgType
 StaticFormatter<N>::Argument::GetType() {
     if constexpr (std::is_integral_v<T>) {
-        if constexpr (std::is_same_v<T, bool>) {
-            return ArgType::BOOL;
-        } else if constexpr (is_char_type<T>) {
+        if constexpr (is_char_type<T>) {
             return ArgType::CHAR;
+        } else if constexpr (std::is_same_v<T, bool>) {
+            return ArgType::BOOL;
         } else if constexpr (sizeof(T) == 1) {
             if constexpr (std::is_signed_v<T>) return ArgType::INT8;
             else return ArgType::U_INT8;
@@ -306,7 +320,7 @@ StaticFormatter<N>::Argument::GetType() {
             return ArgType::FLOAT;
         else if constexpr (std::is_same_v<T, double>)
             return ArgType::DOUBLE;
-    } else if constexpr (std::is_pointer_v<T>) {
+    } else if constexpr (std::is_pointer_v<T> || std::is_null_pointer_v<T>) {
         if constexpr (is_char_type<std::remove_pointer_t<T>>)
             return ArgType::STRING;
         else
@@ -346,8 +360,10 @@ inline size_t StaticFormatter<N>::substitution_t::Get(
             return ParseInteger(buffer, size, *(const int64_t*)arg.ptr);
         case ArgType::U_INT64:
             return ParseInteger(buffer, size, *(const uint64_t*)arg.ptr);
-        case ArgType::BOOL: return 0;
-        case ArgType::CHAR: return 0;
+        case ArgType::BOOL:
+            return ParseBoolean(buffer, size, *(const bool*)arg.ptr);
+        case ArgType::CHAR:
+            return ParseChar(buffer, size, *(const char*)arg.ptr);
         case ArgType::FLOAT:
             return ParseFloating(buffer, size, *(const float*)arg.ptr);
         case ArgType::DOUBLE:
@@ -432,8 +448,49 @@ template <typename T>
 requires (std::is_floating_point_v<T>)
 [[nodiscard]]
 inline size_t StaticFormatter<N>::substitution_t::ParseFloating(
-    char* buffer, size_t size, T floating
+    char* const buffer, const size_t size, const T floating
 ) const noexcept {
+    (void)buffer;
+    (void)size;
+    (void)floating;
+    throw StaticFormatterException("Not implemented yet");
+}
+
+template <size_t N>
+[[nodiscard]]
+size_t StaticFormatter<N>::substitution_t::ParseBoolean(
+    char* const buffer, const size_t size, const bool boolean
+) const noexcept {
+    /* String boolean presentations */
+    static constexpr const char TRUE_VALUE[] = "true";
+    static constexpr const char FALSE_VALUE[] = "false";
+
+    /* Get the string and its size */
+    const char* string;
+    size_t length;
+    if (boolean) { string = TRUE_VALUE; length = sizeof(TRUE_VALUE) - 1; }
+    else { string = FALSE_VALUE; length = sizeof(FALSE_VALUE) - 1; }
+
+    /* Calc the copy size */
+    const size_t copy_size = base::min(size, length);
+
+    /* Copy the value to the buffer */
+    if (buffer != nullptr) base::memcpy(buffer, string, copy_size);
+
+    /* Return the result size
+     * (even if we didn't write the full string to the buffer) */
+    return length;
+}
+
+template <size_t N>
+template <typename T>
+requires (is_char_type<T>)
+[[nodiscard]]
+size_t StaticFormatter<N>::substitution_t::ParseChar(
+    char* const buffer, const size_t size, T chr
+) const noexcept {
+    if (size > 0 && buffer != nullptr) *buffer = chr;
+    return 1;
 }
 
 template <size_t N>
@@ -493,7 +550,7 @@ inline size_t StaticFormatter<N>::string_t::Get(
     char* const buffer, const size_t size
 ) const noexcept {
     const size_t copy_size = base::min(size, stringSize);
-    base::memcpy(buffer, string, copy_size);
+    if (buffer != nullptr) base::memcpy(buffer, string, copy_size);
     return copy_size;
 }
 
