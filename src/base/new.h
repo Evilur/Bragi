@@ -88,12 +88,13 @@ template <typename T>
 constexpr bool mexpand(
     T* const ptr, const size_t old_count, const size_t new_count
 ) noexcept {
-    using extentless_t = std::remove_extent_t<T>;
-
     if consteval {
         /* This is impossible in that context */
         return false;
     } else {
+        (void)ptr;
+        (void)old_count;
+        (void)new_count;
         assert(!"Not implemented yet");
     }
 }
@@ -102,7 +103,9 @@ template <typename T>
 constexpr void mshrink(
     T* const ptr, const size_t old_count, const size_t new_count
 ) noexcept {
-    using extentless_t = std::remove_extent_t<T>;
+    (void)ptr;
+    (void)old_count;
+    (void)new_count;
     assert(!"Not implemented yet");
 }
 

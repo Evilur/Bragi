@@ -2,7 +2,7 @@
 
 #include "exception/exception.h"
 
-class StaticFormatException final : public Exception {
+class StaticFormatterException final : public Exception {
 public:
     using Exception::Exception;
 };

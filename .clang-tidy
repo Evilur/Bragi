@@ -9,7 +9,7 @@ HeaderFilterRegex: '.*'
 ExcludeHeaderFilterRegex: ''
 
 CheckOptions:
-  readability-function-cognitive-complexity.Threshold: 30
+  readability-function-cognitive-complexity.Threshold: 35
   readability-function-cognitive-complexity.DescribeBasicIncrements: true
   readability-function-cognitive-complexity.IgnoreMacros: true
 

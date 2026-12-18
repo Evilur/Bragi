@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstdarg>
 #include <cstdint>
 #include <cstdio>
 #include <ctime>
@@ -8,7 +7,7 @@
 #define LOG_LEVEL 0
 
 #if LOG_LEVEL == 0
-#  define TRACE_LOG(...) logger::detail::Log(                                 \
+#  define TRACE_LOG(...) logger::detail::log(                                 \
     stdout, logger::detail::LogLevel::TRACE_LEVEL, __VA_ARGS__                \
 )
 #else
@@ -16,7 +15,7 @@
 #endif
 
 #if LOG_LEVEL <= 1
-#  define DEBUG_LOG(...) logger::detail::Log(                                 \
+#  define DEBUG_LOG(...) logger::detail::log(                                 \
     stdout, logger::detail::LogLevel::DEBUG_LEVEL, __VA_ARGS__                \
 )
 #else
@@ -24,7 +23,7 @@
 #endif
 
 #if LOG_LEVEL <= 2
-#  define INFO_LOG(...) logger::detail::Log(                                  \
+#  define INFO_LOG(...) logger::detail::log(                                  \
     stdout, logger::detail::LogLevel::INFO_LEVEL, __VA_ARGS__                 \
 )
 #else
@@ -32,7 +31,7 @@
 #endif
 
 #if LOG_LEVEL <= 3
-#  define WARN_LOG(...) logger::detail::Log(                                  \
+#  define WARN_LOG(...) logger::detail::log(                                  \
     stderr, logger::detail::LogLevel::WARN_LEVEL, __VA_ARGS__                 \
 )
 #else
@@ -40,7 +39,7 @@
 #endif
 
 #if LOG_LEVEL <= 4
-#  define ERROR_LOG(...) logger::detail::Log(                                 \
+#  define ERROR_LOG(...) logger::detail::log(                                 \
     stderr, logger::detail::LogLevel::ERROR_LEVEL, __VA_ARGS__                \
 )
 #else
@@ -48,7 +47,7 @@
 #endif
 
 #if LOG_LEVEL <= 5
-#  define FATAL_LOG(...) logger::detail::Log(                                 \
+#  define FATAL_LOG(...) logger::detail::log(                                 \
     stderr, logger::detail::LogLevel::FATAL_LEVEL, __VA_ARGS__                \
 )
 #else
@@ -62,25 +61,28 @@ enum class LogLevel : uint8_t {
     INFO_LEVEL,
     WARN_LEVEL,
     ERROR_LEVEL,
-    FATAL_LEVEL
+    FATAL_LEVEL,
 };
 
 template <typename... Args>
-void Log(
+#ifdef __clang__
+__attribute__((format(printf, 3, 4)))
+#endif
+void log(
     FILE* stream, LogLevel log_level,
     const char* format, Args... args
 ) noexcept;
 
 constexpr const char* const COLOR_CODE_STR[] = {
-    "\033[0m", "\033[35m", "\033[34m", "\033[33m", "\033[31m", "\033[31m"
+    "\033[0m", "\033[35m", "\033[34m", "\033[33m", "\033[31m", "\033[31m",
 };
 
 constexpr const char* const LOG_LEVEL_STR[] = {
-    "Trace: ", "Debug: ", "Info:  ", "Warn:  ", "Error: ", "Fatal: "
+    "Trace: ", "Debug: ", "Info:  ", "Warn:  ", "Error: ", "Fatal: ",
 };
 
 template <typename... Args>
-inline void Log(
+inline void log(
     FILE* const stream, const LogLevel log_level,
     const char* format, Args... args
 ) noexcept {
@@ -99,10 +101,13 @@ inline void Log(
                   LOG_LEVEL_STR[(uint32_t)log_level]);
 
     /* Print the message */
+#   pragma GCC diagnostic push
+#   pragma GCC diagnostic ignored "-Wformat-nonliteral"
     if constexpr (sizeof...(Args) == 0)
         (void)fputs(format, stream);
     else
         (void)fprintf(stream, format, args...);
+#   pragma GCC diagnostic pop
 
     /* Print a new line char */
     (void)fputc('\n', stream);

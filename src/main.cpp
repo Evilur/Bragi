@@ -8,11 +8,13 @@ int main() {
     /* Bind the 'on_terminate' handler */
     std::set_terminate(on_terminate);
 
-    printf("START\n");
-    base::printf<"{}ints: {}{:+}{}dummy: {{}}float: {}{}">(
-        "start", 1, 2, 3, 14.88, "end"
+    char buffer[1024];
+
+    base::snprintf<"{}\nint: {}{}{}, {}, {}\ndummy: {{}}\nfloat: {}\n{}">(
+        buffer, sizeof(buffer), "start", 1, 2, 3, 123, -123, 14.88, "end"
     );
-    printf("END\n");
+
+    puts(buffer);
 
     return 0;
 #if 0
