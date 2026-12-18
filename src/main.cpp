@@ -19,12 +19,13 @@ int main() {
     >(
         buffer, sizeof(buffer),
         "Hello world!",
-        0, 123, -123,
+        123, -123, std::numeric_limits<uint64_t>::max(),
         true, false,
         'x', 'y', 'z',
         nullptr, on_terminate
     );
 
+    printf("%lu\n", std::numeric_limits<uint64_t>::max());
     puts(buffer);
 
     return 0;

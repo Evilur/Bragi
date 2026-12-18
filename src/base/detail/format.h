@@ -75,6 +75,12 @@ private:
             char* buffer, size_t size, const Argument& arg
         ) const noexcept;
 
+    private:
+        static constexpr const char* const ALPHABET_LOWERCASE =
+            "0123456789abcdef";
+        static constexpr const char* const ALPHABET_UPPERCASE =
+            "0123456789ABCDEF";
+
         template <typename T>
         requires (std::is_integral_v<T>)
         [[nodiscard]]
@@ -104,6 +110,11 @@ private:
         [[nodiscard]]
         size_t ParseString(
             char* buffer, size_t size, const char* string
+        ) const noexcept;
+
+        [[nodiscard]]
+        size_t ParsePointer(
+            char* buffer, size_t size, uintptr_t value
         ) const noexcept;
     };
 
@@ -370,7 +381,10 @@ inline size_t StaticFormatter<N>::substitution_t::Get(
             return ParseFloating(buffer, size, *(const double*)arg.ptr);
         case ArgType::STRING:
             return ParseString(buffer, size, *(const char* const*)arg.ptr);
-        case ArgType::POINTER: return 0;
+        case ArgType::POINTER:
+            return ParsePointer(
+                buffer, size, uintptr_t(*(const void* const*)arg.ptr)
+            );
     }
 
     /* This code should never be exceuted */
@@ -382,61 +396,104 @@ template <typename T>
 requires (std::is_integral_v<T>)
 [[nodiscard]]
 inline size_t StaticFormatter<N>::substitution_t::ParseInteger(
-    char* buffer, size_t size, T integer
+    char* buffer, size_t size, const T integer
 ) const noexcept {
     /* Get the unsigned type */
     using unsigned_t = std::make_unsigned_t<T>;
 
-    /* Set this for negative signed types */
-    [[maybe_unused]] bool negative;
-    if (std::is_signed_v<T>)
-        negative = integer < 0;
-
-    /* Get the absolute value */
-    unsigned_t abs_value = (unsigned_t)integer;
-    if constexpr (std::is_signed_v<T>)
-        if (negative)
-            abs_value = unsigned_t(0) - abs_value;
-
-    /* Create the buffer to store the result */
-    char digits[std::numeric_limits<unsigned_t>::digits10 + 1];
-    char* digits_ptr = digits + sizeof(digits) - 1;
-
     /* Save the result size here */
     size_t result_size = 0;
 
-    /* Get the digits one by one from the end to the start */
-    do
-    {
-        /* Get the last digit and remove it form the integer */
-        unsigned_t digit = abs_value % unsigned_t(10);
-        abs_value /= unsigned_t(10);
-
-        /* Write the char from the end of the buffer */
-        *digits_ptr = (char)('0' + digit);
-
-        /* Increase the result size and update the pointer */
-        ++result_size;
-        --digits_ptr;
-    } while (abs_value != 0);
-
-    /* For the negative signed integers */
-    if constexpr (std::is_signed_v<T>) {
-        if (negative) {
-            /* Write the minus in the end */
-            *digits_ptr = '-';
-
-            /* Update the result size and the pointer */
+    /* Lambda for writing to the buffer */
+    const auto buf_write = [&result_size, &buffer, &size](const char chr)
+        noexcept -> void {
+            /* Increase the result size (in all cases) */
             ++result_size;
-            --digits_ptr;
+
+            /* If we can to write */
+            if (size > 0) {
+                /* Write the data */
+                *buffer = chr;
+
+                /* Update the buffer ptr and the buffer size */
+                ++buffer;
+                --size;
+            }
+        };
+
+    /* Save the absolute value here */
+    unsigned_t abs_value = (unsigned_t)integer;
+
+    /* For the negative signed integers,
+     * Write the minus, and make the abs_value absolute */
+    if constexpr (std::is_signed_v<T>) {
+        if (integer < 0) {
+            abs_value = unsigned_t(0) - abs_value;
+            buf_write('-');
         }
     }
 
-    /* Calc the copy size */
-    const size_t copy_size = base::min(size, result_size);
+    /* Get the alphabet */
+    const char* const alphabet = ALPHABET_LOWERCASE;
 
-    /* Copy the value to the buffer */
-    if (buffer != nullptr) base::memcpy(buffer, digits_ptr + 1, copy_size);
+    /* Get the number system base */
+    const unsigned_t base = 10;
+
+    /* Handle the decimal number system */
+    if (base == 10) {
+        /* Get the max divisor */
+        unsigned_t divisor = 1;
+        while (divisor <= abs_value / base)
+            divisor *= base;
+
+        /* Write digits to the buffer, char by char */
+        for (;;) {
+            /* Get the digit */
+            const unsigned_t digit = unsigned_t(abs_value / divisor);
+
+            /* Write the char to the buffer */
+            buf_write(alphabet[digit]);
+
+            /* Update the absolute value */
+            abs_value %= divisor;
+
+            /* Check for the divisor */
+            if (divisor == 1) break;
+
+            /* Update the divisor */
+            divisor /= base;
+        }
+    }
+
+    /* Handle other number systems */
+    else {
+        /* Get the number of bits for one digit */
+        unsigned_t bits = 0;
+        for (unsigned_t i = base; i > 1; i >>= 1) ++bits;
+
+        /* Create the mask for the absolute value */
+        const unsigned_t mask = unsigned_t(base) - 1;
+
+        /* Find the offset of the first digit */
+        unsigned_t offset = 0;
+        for (unsigned_t probe = abs_value; probe >= base; offset += bits)
+            probe >>= bits;
+
+        /* Write digits to the buffer, char by char */
+        for (;;) {
+            /* Get the digit */
+            const unsigned_t digit = unsigned_t((abs_value >> offset) & mask);
+
+            /* Write the char to the buffer */
+            buf_write(alphabet[digit]);
+
+            /* Break on offset is zero */
+            if (offset == 0) break;
+
+            /* Update the offset */
+            offset -= bits;
+        }
+    }
 
     /* Return the result size
      * (even if we didn't write the full to the buffer) */
@@ -475,7 +532,7 @@ size_t StaticFormatter<N>::substitution_t::ParseBoolean(
     const size_t copy_size = base::min(size, length);
 
     /* Copy the value to the buffer */
-    if (buffer != nullptr) base::memcpy(buffer, string, copy_size);
+    base::memcpy(buffer, string, copy_size);
 
     /* Return the result size
      * (even if we didn't write the full string to the buffer) */
@@ -489,7 +546,10 @@ requires (is_char_type<T>)
 size_t StaticFormatter<N>::substitution_t::ParseChar(
     char* const buffer, const size_t size, T chr
 ) const noexcept {
-    if (size > 0 && buffer != nullptr) *buffer = chr;
+    /* If we can, write the char to the buffer */
+    if (size > 0) *buffer = chr;
+
+    /* We just wrote excacply one byte, so return 1 */
     return 1;
 }
 
@@ -504,10 +564,76 @@ inline size_t StaticFormatter<N>::substitution_t::ParseString(
     const size_t copy_size = base::min(size, length);
 
     /* Copy the string */
-    if (buffer != nullptr) base::memcpy(buffer, string, copy_size);
+    base::memcpy(buffer, string, copy_size);
 
     /* Return the string length (even if we didn't copy it all) */
     return length;
+}
+
+template <size_t N>
+size_t StaticFormatter<N>::substitution_t::ParsePointer(
+    char* buffer, size_t size, const uintptr_t value
+) const noexcept {
+    /* Save the result size here */
+    size_t result_size = 0;
+
+    /* Lambda for writing to the buffer */
+    const auto buf_write = [&result_size, &buffer, &size](const char chr)
+        noexcept -> void {
+            /* Increase the result size (in all cases) */
+            ++result_size;
+
+            /* If we can to write */
+            if (size > 0) {
+                /* Write the data */
+                *buffer = chr;
+
+                /* Update the buffer ptr and the buffer size */
+                ++buffer;
+                --size;
+            }
+        };
+
+    /* Write the prefix to the lambda */
+    buf_write('0');
+    buf_write('x');
+
+    /* Get the alphabet */
+    const char* const alphabet = ALPHABET_LOWERCASE;
+
+    /* Get the number system base */
+    const uintptr_t base = 16;
+
+    /* Get the number of bits for one digit */
+    uintptr_t bits = 0;
+    for (uintptr_t i = base; i > 1; i >>= 1) ++bits;
+
+    /* Create the mask for the absolute value */
+    const uintptr_t mask = uintptr_t(base) - 1;
+
+    /* Find the offset of the first digit */
+    uintptr_t offset = 0;
+    for (uintptr_t probe = value; probe >= base; offset += bits)
+        probe >>= bits;
+
+    /* Write digits to the buffer, char by char */
+    for (;;) {
+        /* Get the digit */
+        const uintptr_t digit = (value >> offset) & mask;
+
+        /* Write the char to the buffer */
+        buf_write(alphabet[digit]);
+
+        /* Break on offset is zero */
+        if (offset == 0) break;
+
+        /* Update the offset */
+        offset -= bits;
+    }
+
+    /* Return the result size
+     * (even if we didn't write the full to the buffer) */
+    return result_size;
 }
 
 template <size_t N>
@@ -549,8 +675,13 @@ template <size_t N>
 inline size_t StaticFormatter<N>::string_t::Get(
     char* const buffer, const size_t size
 ) const noexcept {
+    /* Get the copy size */
     const size_t copy_size = base::min(size, stringSize);
-    if (buffer != nullptr) base::memcpy(buffer, string, copy_size);
+
+    /* Write the string to the buffer */
+    if (copy_size > 0) base::memcpy(buffer, string, copy_size);
+
+    /* Return the copy size */
     return copy_size;
 }
 
