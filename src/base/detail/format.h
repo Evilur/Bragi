@@ -81,9 +81,9 @@ private:
             uint8_t flags = 0;
 
             enum class DynArgType : uint8_t {
-                NONE    = 0x0,
-                LITERAL = 0x1,
-                ARG     = 0x2,
+                NONE     = 0x0,
+                LITERAL  = 0x1,
+                ARGUMENT = 0x2,
             };
 
             enum class Align : uint8_t {
@@ -94,9 +94,9 @@ private:
             };
 
             enum class Sign : uint8_t {
-                NEGATIVE_ONLY = 0x0,
-                PLUS          = 0x1,
-                SPACE         = 0x2,
+                POSITIVE = 0x1,
+                NEGATIVE = 0x0,
+                SPACE    = 0x2,
             };
 
             static constexpr uint8_t ALIGN_SHIFT  = 0x0;
@@ -109,7 +109,9 @@ private:
             static constexpr uint8_t PREFIX_MASK  = 0b1u  << PREFIX_SHIFT;
             static constexpr uint8_t ZERO_MASK    = 0b1u  << ZERO_SHIFT;
 
+            ALLOW_COPY_ALLOW_MOVE(Spec);
             consteval Spec(const char* string_ptr, size_t size) noexcept;
+            constexpr ~Spec() noexcept = default;
 
             [[nodiscard]]
             DynArgType GetWidthType() const noexcept;
@@ -136,8 +138,8 @@ private:
             bool GetZero() const noexcept;
 
         private:
-            static consteval uint32_t SetDynArgType(
-                DynArgType arg_spec, uint32_t value
+            static consteval uint32_t SetDynArg(
+                DynArgType arg_type, uint32_t value
             ) noexcept;
 
             static DynArgType GetDynArgType(uint32_t spec) noexcept;
@@ -472,10 +474,175 @@ inline size_t StaticFormatter<N>::substitution_t::Get(
 
 template <size_t N>
 consteval StaticFormatter<N>::substitution_t::Spec::Spec(
-    const char* string_ptr, size_t size
+    const char* string_ptr, const size_t size
 ) noexcept {
-    (void)string_ptr;
-    (void)size;
+    /* Check for the empty parameters */
+    if (size == 0) return;
+
+    /* Get the string end */
+    const char* const string_end = string_ptr + size;
+
+    /* Skip the argument index */
+    /* TODO: Handle this correctly */
+    string_ptr = base::strnchr<const char>(
+        string_ptr, size_t(string_end - string_ptr), ':'
+    );
+    if (string_ptr == nullptr) return;
+    ++string_ptr;
+
+    /* Check for the string end */
+    if (string_ptr >= string_end) return;
+
+    /* Function to set the flag with the right shift */
+    const auto set_flag = [&flags = this->flags](uint8_t value, uint8_t shift)
+    noexcept -> void {
+        flags |= uint8_t(value << shift);
+    };
+
+    /* Check for the fill + align */
+    {
+        /* Check for the align char: <^> */
+        const auto is_align_char = [](const char chr)
+        noexcept -> bool { return chr == '<' || chr == '^' || chr == '>'; };
+
+        /* Save the align type */
+        const auto save_align = [&flags = this->flags, set_flag](
+            const char align
+        ) noexcept -> void {
+            switch (align) {
+                case '<': set_flag(uint8_t(Align::LEFT), ALIGN_SHIFT); break;
+                case '^': set_flag(uint8_t(Align::CENTER), ALIGN_SHIFT); break;
+                case '>': set_flag(uint8_t(Align::RIGHT), ALIGN_SHIFT); break;
+                default: throw StaticFormatterException("Invalid align char");
+            }
+        };
+
+        /* Check for the align with default fill */
+        if (is_align_char(string_ptr[0])) {
+            save_align(string_ptr[0]);
+            if (++string_ptr >= string_end) return;
+        }
+
+        /* Check for the align with fill */
+        else if (string_ptr + 1 < string_end
+                 && is_align_char(string_ptr[1])) {
+            fill = string_ptr[0];
+            save_align(string_ptr[1]);
+            string_ptr += 2;
+            if (string_ptr >= string_end) return;
+        }
+    }
+
+    /* Check for the sign */
+    if (*string_ptr == '+' || *string_ptr == '-' || *string_ptr == ' ') {
+        if (*string_ptr == '+')
+            set_flag(uint8_t(Sign::POSITIVE), SIGN_SHIFT);
+        else if (*string_ptr == '-')
+            set_flag(uint8_t(Sign::NEGATIVE), SIGN_SHIFT);
+        else if (*string_ptr == ' ')
+            set_flag(uint8_t(Sign::SPACE), SIGN_SHIFT);
+        if (++string_ptr >= string_end) return;
+    }
+
+    /* Check for the prefix */
+    if (*string_ptr == '#') {
+        set_flag(uint8_t(true), PREFIX_SHIFT);
+        if (++string_ptr >= string_end) return;
+    }
+
+    /* Check for the zero */
+    if (*string_ptr == '0') {
+        set_flag(uint8_t(true), ZERO_SHIFT);
+        if (++string_ptr >= string_end) return;
+    }
+
+    /* Function to check for the dynamic numeric parameters
+     * @returns LITERAL if there is a static numeric value
+     *          ARGUMENT if there is a dynamic argument value
+     *          NONE if there is not a valid parameter */
+    const auto check_numeric_or_dynamic = [](const char chr)
+    noexcept -> DynArgType {
+        if (chr >= '0' && chr <= '9') return DynArgType::LITERAL;
+        if (chr == '{') return DynArgType::ARGUMENT;
+        return DynArgType::NONE;
+    };
+
+    /* Function to parse the literal or dynamic parameter
+     * Sets the pointer after the paramter */
+    const auto parse_numeric_or_dynamic = [&string_ptr, string_end](
+        const DynArgType dyn_arg_type
+    ) noexcept -> uint32_t {
+        /* If there is an argument type, skip the '{' char */
+        if (dyn_arg_type == DynArgType::ARGUMENT) ++string_ptr;
+
+        /* Do not read after the end */
+        if (string_ptr >= string_end)
+            throw StaticFormatterException("Invalid parameter string");
+
+        /* Convert the string to the uint32
+         * (Get 0 when it is an empty {} sequence)
+         * And save the end of the param */
+        bool overflow;
+        uint32_t result = base::stoi<uint32_t>(
+            string_ptr, size_t(string_end - string_ptr),
+            string_ptr, overflow
+        );
+
+        /* Check for the overflow */
+        if (overflow)
+            throw StaticFormatterException("Too large paramter value");
+
+        /* If there is an argument type, skip the '}' char */
+        if (dyn_arg_type == DynArgType::ARGUMENT) {
+            if (*string_ptr != '}')
+                throw StaticFormatterException("Invalid paramter string");
+            ++string_ptr;
+        }
+
+        /* Return the result */
+        return result;
+    };
+
+    /* Check for the width */
+    if (DynArgType arg_type = check_numeric_or_dynamic(*string_ptr);
+        arg_type != DynArgType::NONE) {
+        width = SetDynArg(arg_type, parse_numeric_or_dynamic(arg_type));
+        if (string_ptr >= string_end) return;
+    }
+
+    /* Check for the precision */
+    if (*string_ptr == '.' && string_ptr + 1 < string_end) {
+        ++string_ptr;
+        if (DynArgType arg_type = check_numeric_or_dynamic(*string_ptr);
+            arg_type != DynArgType::NONE) {
+            precision = SetDynArg(arg_type, parse_numeric_or_dynamic(arg_type));
+            if (string_ptr >= string_end) return;
+        }
+    }
+
+    /* Check for the type */
+    switch (*string_ptr) {
+        case 'd':
+        case 'b': case 'B':
+        case 'o':
+        case 'x': case 'X':
+        case 'c':
+        case 'f': case 'F':
+        case 'e': case 'E':
+        case 'g': case 'G':
+        case 'a': case 'A':
+        case 's':
+        case 'p': case 'P':
+            type = *string_ptr;
+            if (++string_ptr >= string_end) return;
+            break;
+        default:
+            throw StaticFormatterException("Invalid parameter type");
+    };
+
+    /* Check for the end of the parameter specification */
+    if (string_ptr != string_end)
+        throw StaticFormatterException("Unknown paramter specification");
 }
 
 template <size_t N>
@@ -515,9 +682,9 @@ inline bool StaticFormatter<N>::substitution_t::Spec::GetZero() const
 noexcept { return bool((flags & ZERO_MASK) >> ZERO_SHIFT); }
 
 template <size_t N>
-consteval uint32_t StaticFormatter<N>::substitution_t::Spec::SetDynArgType(
-    const DynArgType arg_spec, const uint32_t value
-) noexcept { return (uint32_t(arg_spec) << 30) | value; }
+consteval uint32_t StaticFormatter<N>::substitution_t::Spec::SetDynArg(
+    const DynArgType arg_type, const uint32_t value
+) noexcept { return (uint32_t(arg_type) << 30) | value; }
 
 template <size_t N>
 inline StaticFormatter<N>::substitution_t::Spec::DynArgType
