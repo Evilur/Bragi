@@ -238,9 +238,9 @@ CheckOptions:
   readability-identifier-naming.TypeTemplateParameterPrefix: ''
   readability-identifier-naming.TypeTemplateParameterSuffix: ''
 
-  readability-identifier-naming.UnionCase: CamelCase
+  readability-identifier-naming.UnionCase: lower_case
   readability-identifier-naming.UnionPrefix: ''
-  readability-identifier-naming.UnionSuffix: ''
+  readability-identifier-naming.UnionSuffix: '_t'
 
   readability-identifier-naming.ValueTemplateParameterCase: CamelCase
   readability-identifier-naming.ValueTemplateParameterPrefix: ''

@@ -35,7 +35,7 @@ public:
     template <typename... Args>
     size_t Print(
         char* buffer, size_t size, const Args... args
-    ) const noexcept;
+    ) const;
 
 private:
     enum class ArgType : uint8_t {
@@ -66,13 +66,92 @@ private:
     };
 
     struct substitution_t {
+        class Spec {
+        public:
+            /* First two bytes show us a type of the spec
+             * Others store the value */
+            uint32_t width = uint32_t(DynArgType::NONE);
+            uint32_t precision = uint32_t(DynArgType::NONE);
+
+            /* Default storages */
+            char fill = ' ';
+            char type = '\0';
+
+            /* Flags: align, sign, prefix, zero */
+            uint8_t flags = 0;
+
+            enum class DynArgType : uint8_t {
+                NONE    = 0x0,
+                LITERAL = 0x1,
+                ARG     = 0x2,
+            };
+
+            enum class Align : uint8_t {
+                DEFAULT = 0x0,
+                LEFT    = 0x1,
+                RIGHT   = 0x2,
+                CENTER  = 0x3,
+            };
+
+            enum class Sign : uint8_t {
+                NEGATIVE_ONLY = 0x0,
+                PLUS          = 0x1,
+                SPACE         = 0x2,
+            };
+
+            static constexpr uint8_t ALIGN_SHIFT  = 0x0;
+            static constexpr uint8_t SIGN_SHIFT   = 0x2;
+            static constexpr uint8_t PREFIX_SHIFT = 0x4;
+            static constexpr uint8_t ZERO_SHIFT   = 0x5;
+
+            static constexpr uint8_t ALIGN_MASK   = 0b11u << ALIGN_SHIFT;
+            static constexpr uint8_t SIGN_MASK    = 0b11u << SIGN_SHIFT;
+            static constexpr uint8_t PREFIX_MASK  = 0b1u  << PREFIX_SHIFT;
+            static constexpr uint8_t ZERO_MASK    = 0b1u  << ZERO_SHIFT;
+
+            consteval Spec(const char* string_ptr, size_t size) noexcept;
+
+            [[nodiscard]]
+            DynArgType GetWidthType() const noexcept;
+
+            [[nodiscard]]
+            uint32_t GetWidth() const noexcept;
+
+            [[nodiscard]]
+            DynArgType GetPrecisionType() const noexcept;
+
+            [[nodiscard]]
+            uint32_t GetPrecision() const noexcept;
+
+            [[nodiscard]]
+            Align GetAlign() const noexcept;
+
+            [[nodiscard]]
+            Sign GetSign() const noexcept;
+
+            [[nodiscard]]
+            bool GetPrefix() const noexcept;
+
+            [[nodiscard]]
+            bool GetZero() const noexcept;
+
+        private:
+            static consteval uint32_t SetDynArgType(
+                DynArgType arg_spec, uint32_t value
+            ) noexcept;
+
+            static DynArgType GetDynArgType(uint32_t spec) noexcept;
+
+            static uint32_t GetDynArgValue(uint32_t spec) noexcept;
+        } m_spec;
+
         ALLOW_COPY_ALLOW_MOVE(substitution_t);
-        consteval substitution_t(const char* buffer, size_t size) noexcept;
+        consteval substitution_t(const char* string_ptr, size_t size) noexcept;
         constexpr ~substitution_t() noexcept = default;
 
         [[nodiscard]]
         size_t Get(
-            char* buffer, size_t size, const Argument& arg
+            char* buffer, size_t size, const Argument* args, size_t index
         ) const noexcept;
 
     private:
@@ -123,7 +202,7 @@ private:
         size_t stringSize;
 
         ALLOW_COPY_ALLOW_MOVE(string_t);
-        consteval string_t(const char* buffer, size_t size) noexcept;
+        consteval string_t(const char* string_ptr, size_t size) noexcept;
         constexpr ~string_t() noexcept = default;
 
         [[nodiscard]]
@@ -251,7 +330,7 @@ template <size_t N>
 template <typename... Args>
 inline size_t StaticFormatter<N>::Print(
     char* const buffer, const size_t size, const Args... args
-) const noexcept {
+) const {
     if (substitutionsNum != sizeof...(Args))
         throw StaticFormatterException("Invalid arguments number");
 
@@ -286,7 +365,7 @@ inline size_t StaticFormatter<N>::Print(
         else {
             result_size += substitutions[sub_i].Get(
                 buffer_ptr, available_size,
-                arguments[sub_i]
+                arguments, sub_i
             );
             ++sub_i;
         }
@@ -338,22 +417,24 @@ StaticFormatter<N>::Argument::GetType() {
             return ArgType::POINTER;
     }
 
-    /* This code should never be exceuted */
+    /* This code should never be executed */
     throw StaticFormatterException("Invalid argument");
 }
 
 template <size_t N>
 consteval StaticFormatter<N>::substitution_t::substitution_t(
-    const char* const buffer, const size_t size
-) noexcept {
-    (void)buffer;
-    (void)size;
-}
+    const char* const string_ptr, const size_t size
+) noexcept : m_spec(string_ptr, size) { }
 
 template <size_t N>
 inline size_t StaticFormatter<N>::substitution_t::Get(
-    char* const buffer, const size_t size, const Argument& arg
+    char* const buffer, const size_t size,
+    const Argument* const args, const size_t index
 ) const noexcept {
+    /* Get the current argument */
+    const Argument& arg = args[index];
+
+    /* Handle the argument */
     switch (arg.type) {
         case ArgType::INT8:
             return ParseInteger(buffer, size, *(const int8_t*)arg.ptr);
@@ -387,8 +468,72 @@ inline size_t StaticFormatter<N>::substitution_t::Get(
             );
     }
 
-    /* This code should never be exceuted */
-    return 0;
+    /* This code should never be executed */
+    FATAL_LOG("Invalid argument type");
+    abort();
+}
+
+template <size_t N>
+consteval StaticFormatter<N>::substitution_t::Spec::Spec(
+    const char* string_ptr, size_t size
+) noexcept {
+    (void)string_ptr;
+    (void)size;
+}
+
+template <size_t N>
+inline StaticFormatter<N>::substitution_t::Spec::DynArgType
+StaticFormatter<N>::substitution_t::Spec::GetWidthType() const
+noexcept { return GetDynArgType(width); }
+
+template <size_t N>
+inline uint32_t StaticFormatter<N>::substitution_t::Spec::GetWidth() const
+noexcept { return GetDynArgValue(width); }
+
+template <size_t N>
+inline StaticFormatter<N>::substitution_t::Spec::DynArgType
+StaticFormatter<N>::substitution_t::Spec::GetPrecisionType() const
+noexcept { return GetDynArgType(precision); }
+
+template <size_t N>
+inline uint32_t StaticFormatter<N>::substitution_t::Spec::GetPrecision() const
+noexcept { return GetDynArgValue(precision); }
+
+template <size_t N>
+inline StaticFormatter<N>::substitution_t::Spec::Align
+StaticFormatter<N>::substitution_t::Spec::GetAlign() const
+noexcept { return Align((flags & ALIGN_MASK) >> ALIGN_SHIFT); }
+
+template <size_t N>
+inline StaticFormatter<N>::substitution_t::Spec::Sign
+StaticFormatter<N>::substitution_t::Spec::GetSign() const
+noexcept { return Sign((flags & SIGN_MASK) >> SIGN_SHIFT); }
+
+template <size_t N>
+inline bool StaticFormatter<N>::substitution_t::Spec::GetPrefix() const
+noexcept { return bool((flags & PREFIX_MASK) >> PREFIX_SHIFT); }
+
+template <size_t N>
+inline bool StaticFormatter<N>::substitution_t::Spec::GetZero() const
+noexcept { return bool((flags & ZERO_MASK) >> ZERO_SHIFT); }
+
+template <size_t N>
+consteval uint32_t StaticFormatter<N>::substitution_t::Spec::SetDynArgType(
+    const DynArgType arg_spec, const uint32_t value
+) noexcept { return (uint32_t(arg_spec) << 30) | value; }
+
+template <size_t N>
+inline StaticFormatter<N>::substitution_t::Spec::DynArgType
+StaticFormatter<N>::substitution_t::Spec::GetDynArgType(
+    const uint32_t spec
+) noexcept { return DynArgType(spec >> 30); }
+
+template <size_t N>
+inline uint32_t StaticFormatter<N>::substitution_t::Spec::GetDynArgValue(
+    const uint32_t spec
+) noexcept {
+    static constexpr uint32_t MASK = (uint32_t(0x1) << 30) - 1;
+    return spec & MASK;
 }
 
 template <size_t N>
@@ -510,7 +655,7 @@ inline size_t StaticFormatter<N>::substitution_t::ParseFloating(
     (void)buffer;
     (void)size;
     (void)floating;
-    throw StaticFormatterException("Not implemented yet");
+    return 0;
 }
 
 template <size_t N>
@@ -638,30 +783,30 @@ size_t StaticFormatter<N>::substitution_t::ParsePointer(
 
 template <size_t N>
 consteval StaticFormatter<N>::string_t::string_t(
-    const char* buffer, size_t size
+    const char* string_ptr, size_t size
 ) noexcept {
     /* Temporary save the string here */
     Array<char> result_string(size);
 
     /* Save the string */
-    for (const char* const end = buffer + size;;) {
+    for (const char* const end = string_ptr + size;;) {
         /* Try to find the escaped braces */
         const char* const brace =
-            base::strnpbrk(buffer, size_t(end - buffer), "{}");
+            base::strnpbrk(string_ptr, size_t(end - string_ptr), "{}");
 
         /* If there is no brace in the string */
         if (brace == nullptr) {
             /* Save the string and exit */
-            result_string.Push(buffer, size_t(end - buffer));
+            result_string.Push(string_ptr, size_t(end - string_ptr));
             break;
         }
 
         /* We don't need to check for the next brace.
          * Save the string until the brace char */
-        result_string.Push(buffer, size_t(brace - buffer) + 1);
+        result_string.Push(string_ptr, size_t(brace - string_ptr) + 1);
 
         /* Skip the next brace char */
-        buffer = brace + 2;
+        string_ptr = brace + 2;
     }
 
     /* Create a static array from the result string */

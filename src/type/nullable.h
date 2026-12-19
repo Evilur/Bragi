@@ -1,118 +1,120 @@
 #pragma once
 
 #include "base/move.h"
+#include "base/new.h"
 
 #include <cassert>
+#include <cstdint>
 #include <type_traits>
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
 class Nullable {
 public:
-    Nullable() noexcept = delete;
-    ~Nullable() noexcept;
+    constexpr Nullable() noexcept = delete;
+    constexpr ~Nullable() noexcept;
 
-    Nullable(const T& value) noexcept;
-    Nullable& operator=(const T& value) noexcept;
-    Nullable(T&& value) noexcept;
-    Nullable& operator=(T&& value) noexcept;
+    constexpr Nullable(const T& value) noexcept;
+    constexpr Nullable& operator=(const T& value) noexcept;
+    constexpr Nullable(T&& value) noexcept;
+    constexpr Nullable& operator=(T&& value) noexcept;
 
-    Nullable(std::nullptr_t) noexcept;
-    Nullable& operator=(std::nullptr_t) noexcept;
+    constexpr Nullable(std::nullptr_t) noexcept;
+    constexpr Nullable& operator=(std::nullptr_t) noexcept;
 
-    Nullable(const Nullable& other) noexcept;
-    Nullable& operator=(const Nullable& other) noexcept;
-    Nullable(Nullable&& other) noexcept;
-    Nullable& operator=(Nullable&& other) noexcept;
-
-    [[nodiscard]]
-    T& operator*() noexcept;
-    [[nodiscard]]
-    const T& operator*() const noexcept;
+    constexpr Nullable(const Nullable& other) noexcept;
+    constexpr Nullable& operator=(const Nullable& other) noexcept;
+    constexpr Nullable(Nullable&& other) noexcept;
+    constexpr Nullable& operator=(Nullable&& other) noexcept;
 
     [[nodiscard]]
-    T* operator->() noexcept;
+    constexpr T& operator*() noexcept;
     [[nodiscard]]
-    const T* operator->() const noexcept;
+    constexpr const T& operator*() const noexcept;
 
     [[nodiscard]]
-    bool operator==(std::nullptr_t) const noexcept;
+    constexpr T* operator->() noexcept;
     [[nodiscard]]
-    bool operator!=(std::nullptr_t) const noexcept;
+    constexpr const T* operator->() const noexcept;
+
+    [[nodiscard]]
+    constexpr bool operator==(std::nullptr_t) const noexcept;
+    [[nodiscard]]
+    constexpr bool operator!=(std::nullptr_t) const noexcept;
 
 private:
-    void Construct(const T& value) noexcept;
-    void Construct(T&& value) noexcept;
+    constexpr void Construct(const T& value) noexcept;
+    constexpr void Construct(T&& value) noexcept;
 
-    void Reset() noexcept;
+    constexpr void Reset() noexcept;
 
     [[nodiscard]]
-    T* Ptr() noexcept;
+    constexpr T* Ptr() noexcept;
     [[nodiscard]]
-    const T* Ptr() const noexcept;
+    constexpr const T* Ptr() const noexcept;
 
-    alignas(T) unsigned char _storage[sizeof(T)];
-    bool _has_value = false;
+    alignas(T) uint8_t m_storage[sizeof(T)];
+    bool m_hasValue = false;
 };
 
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline Nullable<T>::~Nullable() noexcept { Reset(); }
+constexpr Nullable<T>::~Nullable() noexcept { Reset(); }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline Nullable<T>::Nullable(const T& value) noexcept { Construct(value); }
+constexpr Nullable<T>::Nullable(const T& value) noexcept { Construct(value); }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline Nullable<T>& Nullable<T>::operator=(const T& value)
+constexpr Nullable<T>& Nullable<T>::operator=(const T& value)
 noexcept {
-    if (_has_value) *Ptr() = value;
+    if (m_hasValue) *Ptr() = value;
     else Construct(value);
     return *this;
 }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline Nullable<T>::Nullable(T&& value)
+constexpr Nullable<T>::Nullable(T&& value)
 noexcept { Construct(base::move(value)); }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline Nullable<T>& Nullable<T>::operator=(T&& value)
+constexpr Nullable<T>& Nullable<T>::operator=(T&& value)
 noexcept {
-    if (_has_value) *Ptr() = base::move(value);
+    if (m_hasValue) *Ptr() = base::move(value);
     else Construct(base::move(value));
     return *this;
 }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline Nullable<T>::Nullable(std::nullptr_t) noexcept { }
+constexpr Nullable<T>::Nullable(std::nullptr_t) noexcept { }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline Nullable<T>& Nullable<T>::operator=(std::nullptr_t)
+constexpr Nullable<T>& Nullable<T>::operator=(std::nullptr_t)
 noexcept { Reset(); return *this; }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline Nullable<T>::Nullable(const Nullable& other)
-noexcept { if (other._has_value) Construct(*other); }
+constexpr Nullable<T>::Nullable(const Nullable& other)
+noexcept { if (other.m_hasValue) Construct(*other); }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline Nullable<T>& Nullable<T>::operator=(const Nullable& other)
+constexpr Nullable<T>& Nullable<T>::operator=(const Nullable& other)
 noexcept {
     if (this == &other) return *this;
-    if (_has_value) {
-        if (other._has_value)
+    if (m_hasValue) {
+        if (other.m_hasValue)
             *Ptr() = *other;
         else
             Reset();
     } else {
-        if (other._has_value)
+        if (other.m_hasValue)
             Construct(*other);
     }
     return *this;
@@ -120,9 +122,9 @@ noexcept {
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline Nullable<T>::Nullable(Nullable&& other)
+constexpr Nullable<T>::Nullable(Nullable&& other)
 noexcept {
-    if (other._has_value) {
+    if (other.m_hasValue) {
         Construct(base::move(*other));
         other.Reset();
     }
@@ -130,16 +132,16 @@ noexcept {
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline Nullable<T>& Nullable<T>::operator=(Nullable&& other)
+constexpr Nullable<T>& Nullable<T>::operator=(Nullable&& other)
 noexcept {
     if (this == &other) return *this;
-    if (_has_value) {
-        if (other._has_value) {
+    if (m_hasValue) {
+        if (other.m_hasValue) {
             *Ptr() = base::move(*other);
             other.Reset();
         } else Reset();
     } else {
-        if (other._has_value) {
+        if (other.m_hasValue) {
             Construct(base::move(*other));
             other.Reset();
         }
@@ -149,63 +151,67 @@ noexcept {
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline T& Nullable<T>::operator*() noexcept {
-    assert(_has_value && "Trying to get the value of null");
+constexpr T& Nullable<T>::operator*() noexcept {
+    assert(m_hasValue && "Trying to get the value of null");
     return *Ptr();
 }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline const T& Nullable<T>::operator*() const noexcept {
-    assert(_has_value && "Trying to get the value of null");
+constexpr const T& Nullable<T>::operator*() const noexcept {
+    assert(m_hasValue && "Trying to get the value of null");
     return *Ptr();
 }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline T* Nullable<T>::operator->() noexcept {
-    assert(_has_value && "Trying to access the null pointer");
+constexpr T* Nullable<T>::operator->() noexcept {
+    assert(m_hasValue && "Trying to access the null pointer");
     return Ptr();
 }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline const T* Nullable<T>::operator->() const noexcept {
-    assert(_has_value && "Trying to access the null pointer");
+constexpr const T* Nullable<T>::operator->() const noexcept {
+    assert(m_hasValue && "Trying to access the null pointer");
     return Ptr();
 }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline bool Nullable<T>::operator==(std::nullptr_t) const
-noexcept { return !_has_value; }
+constexpr bool Nullable<T>::operator==(std::nullptr_t) const
+noexcept { return !m_hasValue; }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline bool Nullable<T>::operator!=(std::nullptr_t) const
-noexcept { return _has_value; }
+constexpr bool Nullable<T>::operator!=(std::nullptr_t) const
+noexcept { return m_hasValue; }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline void Nullable<T>::Construct(const T& value)
-noexcept { new (_storage) T(value); _has_value = true; }
+constexpr void Nullable<T>::Construct(const T& value)
+noexcept { new (m_storage) T(value); m_hasValue = true; }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline void Nullable<T>::Construct(T&& value)
-noexcept { new (_storage) T(base::move(value)); _has_value = true; }
+constexpr void Nullable<T>::Construct(T&& value)
+noexcept { new (m_storage) T(base::move(value)); m_hasValue = true; }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline void Nullable<T>::Reset()
-noexcept { if (_has_value) { Ptr()->~T(); _has_value = false; } }
+constexpr void Nullable<T>::Reset()
+noexcept { if (m_hasValue) {
+    if constexpr (!std::is_trivially_destructible_v<T>)
+        base::destroy<T>(m_storage);
+    m_hasValue = false; }
+}
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline T* Nullable<T>::Ptr()
-noexcept { return (T*)(_storage); }
+constexpr T* Nullable<T>::Ptr()
+noexcept { return (T*)m_storage; }
 
 template <typename T>
 requires (!std::is_pointer_v<T>)
-inline const T* Nullable<T>::Ptr() const
-noexcept { return (const T*)(_storage); }
+constexpr const T* Nullable<T>::Ptr() const
+noexcept { return (const T*)m_storage; }
