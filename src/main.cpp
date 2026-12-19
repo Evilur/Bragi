@@ -1,6 +1,7 @@
 #include "base/format.h"
 
 #include <exception>
+#include <numbers>
 
 static inline void on_terminate() noexcept;
 
@@ -11,21 +12,75 @@ int main() {
     char buffer[1024];
 
     base::snprintf<
-        "String: {}\n"
-        "Integers: {}, {}, {}\n"
-        "Bools: {}, {}\n"
-        "Chars: {}, {}, {}\n"
-        "Pointers: {}, {}"
+        "\033[32mString: {:*>8}\n"
+        "Integer: {:+08d}\n"
+        "Hexadecimal: {:#010x}\n"
+        "Floating point: {:10.2f}\n"
+        "String precision: {:.5s}\n"
+        "Character: {:>4c}\n"
+        "Boolean: {}"
     >(
         buffer, sizeof(buffer),
-        "Hello world!",
-        123, -123, std::numeric_limits<uint64_t>::max(),
-        true, false,
-        'x', 'y', 'z',
-        nullptr, on_terminate
+        "cat", 42, 48879u, std::numbers::pi, "Hello, world!", 'Z', true
     );
+    puts(buffer);
 
-    printf("%lu\n", std::numeric_limits<uint64_t>::max());
+    base::snprintf<
+        "\033[33mLeft:   [{:<8}]\n"
+        "Right:  [{:>8}]\n"
+        "Center: [{:^8}]\n"
+        "Fill:   [{:*^8}]"
+    >(
+        buffer, sizeof(buffer),
+        "cat", "cat", "cat", "cat"
+    );
+    puts(buffer);
+
+    base::snprintf<
+        "\033[34mDefault:  {}\n"
+        "Plus:     {:+d}\n"
+        "Space:    {: d}\n"
+        "Negative: {:+d}"
+    >(
+        buffer, sizeof(buffer),
+        42, 42, 42, -42
+    );
+    puts(buffer);
+
+    base::snprintf<
+        "\033[35mDecimal:     {:d}\n"
+        "Binary:      {:#b}\n"
+        "Octal:       {:#o}\n"
+        "Hex lower:   {:#x}\n"
+        "Hex upper:   {:#X}"
+    >(
+        buffer, sizeof(buffer),
+        255, 255, 255, 48879u, 48879u
+    );
+    puts(buffer);
+
+    base::snprintf<
+        "\033[36mFloat 1: {:.2f}\n"
+        "Float 2: {:.4f}\n"
+        "Float 3: {:.0f}\n"
+        "String 1: {:.3s}\n"
+        "String 2: {:.8s}"
+    >(
+        buffer, sizeof(buffer),
+        3.1415926, 3.1415926, 3.1415926, "Hello world!", "Hello world!"
+    );
+    puts(buffer);
+
+    base::snprintf<
+        "\033[32mDynamic width: {:>{}}\n"
+        "Dynamic precision: {:.{}f}\n"
+        "Both: {:{}.{}f}"
+    >(
+        buffer, sizeof(buffer),
+        42, 8,
+        3.1415926, 3,
+        3.1415926, 10, 4
+    );
     puts(buffer);
 
     return 0;

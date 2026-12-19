@@ -331,9 +331,6 @@ template <typename... Args>
 inline size_t StaticFormatter<N>::Print(
     char* const buffer, const size_t size, const Args... args
 ) const {
-    if (substitutionsNum != sizeof...(Args))
-        throw StaticFormatterException("Invalid arguments number");
-
     /* Create an array of arguments */
     const Argument arguments[sizeof...(args)] = { Argument(args)... };
 
