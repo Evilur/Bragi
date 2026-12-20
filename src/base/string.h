@@ -4,6 +4,7 @@
 #include "base/detail/compare.h"
 #include "base/detail/find.h"
 #include "base/detail/stoi.h"
+#include "trait/concept_traits.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -52,40 +53,26 @@ constexpr size_t strlen(const char* string) noexcept;
 constexpr size_t strnlen(const char* string, size_t length) noexcept;
 
 template <typename T>
-requires (
-    std::is_same_v<std::remove_const_t<T>, unsigned char> ||
-    std::is_same_v<std::remove_const_t<T>, signed char> ||
-    std::is_same_v<std::remove_const_t<T>, char>
-)
+requires (is_char_type<std::remove_const_t<T>>)
 [[nodiscard]]
-constexpr T* strchr(T* string, T c) noexcept;
+constexpr T* strchr(const T* string, T c) noexcept;
 
 template <typename T>
-requires (
-    std::is_same_v<std::remove_const_t<T>, unsigned char> ||
-    std::is_same_v<std::remove_const_t<T>, signed char> ||
-    std::is_same_v<std::remove_const_t<T>, char>
-)
+requires (is_char_type<std::remove_const_t<T>>)
 [[nodiscard]]
-constexpr T* strnchr(T* string, size_t length, T c) noexcept;
+constexpr T* strnchr(const T* string, size_t length, T c) noexcept;
 
 template <typename T, size_t N>
-requires (
-    std::is_same_v<std::remove_const_t<T>, unsigned char> ||
-    std::is_same_v<std::remove_const_t<T>, signed char> ||
-    std::is_same_v<std::remove_const_t<T>, char>
-)
+requires (is_char_type<std::remove_const_t<T>>)
 [[nodiscard]]
-constexpr T* strpbrk(T* string, const char (&brk)[N]) noexcept;
+constexpr T* strpbrk(const T* string, const T (&brk)[N]) noexcept;
 
 template <typename T, size_t N>
-requires (
-    std::is_same_v<std::remove_const_t<T>, unsigned char> ||
-    std::is_same_v<std::remove_const_t<T>, signed char> ||
-    std::is_same_v<std::remove_const_t<T>, char>
-)
+requires (is_char_type<std::remove_const_t<T>>)
 [[nodiscard]]
-constexpr T* strnpbrk(T* string, size_t length, const char (&brk)[N]) noexcept;
+constexpr T* strnpbrk(
+    const T* string, size_t length, const T (&brk)[N]
+) noexcept;
 
 template <typename T>
 [[nodiscard]]
@@ -310,12 +297,8 @@ noexcept {
 }
 
 template <typename T>
-requires (
-    std::is_same_v<std::remove_const_t<T>, unsigned char> ||
-    std::is_same_v<std::remove_const_t<T>, signed char> ||
-    std::is_same_v<std::remove_const_t<T>, char>
-)
-constexpr T* strchr(T* string, const T c) noexcept {
+requires (is_char_type<std::remove_const_t<T>>)
+constexpr T* strchr(const T* string, const T c) noexcept {
     if consteval {
         for (;; ++string) {
             if (*string == c) return string;
@@ -329,12 +312,8 @@ constexpr T* strchr(T* string, const T c) noexcept {
 }
 
 template <typename T>
-requires (
-    std::is_same_v<std::remove_const_t<T>, unsigned char> ||
-    std::is_same_v<std::remove_const_t<T>, signed char> ||
-    std::is_same_v<std::remove_const_t<T>, char>
-)
-constexpr T* strnchr(T* string, size_t length, const T c) noexcept {
+requires (is_char_type<std::remove_const_t<T>>)
+constexpr T* strnchr(const T* string, size_t length, const T c) noexcept {
     if consteval {
         for (; length > 0; ++string, --length) {
             if (*string == c) return string;
@@ -349,12 +328,8 @@ constexpr T* strnchr(T* string, size_t length, const T c) noexcept {
 }
 
 template <typename T, size_t N>
-requires (
-    std::is_same_v<std::remove_const_t<T>, unsigned char> ||
-    std::is_same_v<std::remove_const_t<T>, signed char> ||
-    std::is_same_v<std::remove_const_t<T>, char>
-)
-constexpr T* strpbrk(T* string, const char (&brk)[N]) noexcept {
+requires (is_char_type<std::remove_const_t<T>>)
+constexpr T* strpbrk(const T* string, const T (&brk)[N]) noexcept {
     if consteval {
         for (;; ++string) {
             if (*string == '\0') return nullptr;
@@ -370,12 +345,8 @@ constexpr T* strpbrk(T* string, const char (&brk)[N]) noexcept {
 }
 
 template <typename T, size_t N>
-requires (
-    std::is_same_v<std::remove_const_t<T>, unsigned char> ||
-    std::is_same_v<std::remove_const_t<T>, signed char> ||
-    std::is_same_v<std::remove_const_t<T>, char>
-)
-constexpr T* strnpbrk(T* string, size_t length, const char (&brk)[N])
+requires (is_char_type<std::remove_const_t<T>>)
+constexpr T* strnpbrk(const T* string, size_t length, const T (&brk)[N])
 noexcept {
     if consteval {
         for (; length > 0; ++string, --length) {
@@ -395,72 +366,56 @@ noexcept {
 template <typename T>
 constexpr T stoi(const char* string, bool& overflow)
 noexcept {
-    return detail::stoi<T, 10, true>(
-        string, 0, overflow
-    );
+    return detail::stoi<T, 10, true>(string, 0, overflow);
 }
 
 template <typename T>
 constexpr T stoi(
     const char* string, const char*& after_ptr, bool& overflow
 ) noexcept {
-    return detail::stoi<T, 10, true>(
-        after_ptr = string, 0, overflow
-    );
+    return detail::stoi<T, 10, true>(after_ptr = string, 0, overflow);
 }
 
 template <typename T>
 constexpr T stoi(
     const char* string, size_t length, bool& overflow
 ) noexcept {
-    return detail::stoi<T, 10, false>(
-        string, length, overflow
-    );
+    return detail::stoi<T, 10, false>(string, length, overflow);
 }
 
 template <typename T>
 constexpr T stoi(
     const char* string, size_t length, const char*& after_ptr, bool& overflow
 ) noexcept {
-    return detail::stoi<T, 10, false>(
-        after_ptr = string, length, overflow
-    );
+    return detail::stoi<T, 10, false>(after_ptr = string, length, overflow);
 }
 
 template <typename T>
 constexpr T hextoi(
     const char* string, bool& overflow
 ) noexcept {
-    return detail::stoi<T, 16, true>(
-        string, 0, overflow
-    );
+    return detail::stoi<T, 16, true>(string, 0, overflow);
 }
 
 template <typename T>
 constexpr T hextoi(
     const char* string, const char*& after_ptr, bool& overflow
 ) noexcept {
-    return detail::stoi<T, 16, true>(
-        after_ptr = string, 0, overflow
-    );
+    return detail::stoi<T, 16, true>(after_ptr = string, 0, overflow);
 }
 
 template <typename T>
 constexpr T hextoi(
     const char* string, size_t length, bool& overflow
 ) noexcept {
-    return detail::stoi<T, 16, false>(
-        string, length, overflow
-    );
+    return detail::stoi<T, 16, false>(string, length, overflow);
 }
 
 template <typename T>
 constexpr T hextoi(
     const char* string, size_t length, const char*& after_ptr, bool& overflow
 ) noexcept {
-    return detail::stoi<T, 16, false>(
-        after_ptr = string, length, overflow
-    );
+    return detail::stoi<T, 16, false>(after_ptr = string, length, overflow);
 }
 
 } // namespace base
