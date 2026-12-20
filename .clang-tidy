@@ -14,10 +14,10 @@ CheckOptions:
   readability-function-cognitive-complexity.IgnoreMacros: true
 
   readability-identifier-length.MinimumVariableNameLength: 3
-  readability-identifier-length.IgnoredVariableNames: '^([_]|[cxyz][1-9]*)$'
+  readability-identifier-length.IgnoredVariableNames: '^([_]|[cxyzCXYZ][1-9]*)$'
   readability-identifier-length.MinimumBindingNameLength: 3
   readability-identifier-length.MinimumParameterNameLength: 3
-  readability-identifier-length.IgnoredParameterNames: '^([_]|[cxyz][1-9]*)$'
+  readability-identifier-length.IgnoredParameterNames: '^([_]|[cxyzCXYZ][1-9]*)$'
 
   readability-identifier-naming.AggressiveDependentMemberLookup: true
   readability-identifier-naming.AllowTrailingUnderscore: false
