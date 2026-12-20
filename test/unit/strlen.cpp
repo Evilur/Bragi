@@ -1,4 +1,3 @@
-#include "base/memory.h"
 #include "base/new.h"
 #include "base/string.h"
 #include "core/test.h"
@@ -95,4 +94,14 @@ TEST(strlen, BorderCharsConstexpr) {
 TEST(strlen, BorderCharsRuntime) {
     const char* volatile const x = "\xff\xff\xff";
     CHECK_EQ(base::strlen(x), 3);
+}
+
+TEST(strlen, LongString) {
+    constexpr size_t SIZE = 10'000'000;
+
+    char* const x = base::malloc<char[]>(SIZE);
+    strhelper::generate_string(x, SIZE);
+
+    CHECK_EQ(base::strlen(x), SIZE - 1);
+    base::free<char[]>(x, SIZE);
 }

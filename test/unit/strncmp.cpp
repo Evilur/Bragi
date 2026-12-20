@@ -173,10 +173,10 @@ TEST(strncmp, BorderCharsRuntime) {
 TEST(strncmp, LongStrings) {
     constexpr size_t SIZE = 10'000'000;
 
-    char* x1 = base::malloc<char[]>(SIZE);
+    char* const x1 = base::malloc<char[]>(SIZE);
     strhelper::generate_string(x1, SIZE);
 
-    char* x2 = base::malloc<char[]>(SIZE);
+    char* const x2 = base::malloc<char[]>(SIZE);
     strhelper::generate_string(x2, SIZE);
 
     CHECK_EQ(base::strncmp(x1, x2, SIZE), 0);
