@@ -3,6 +3,7 @@
 #include "base/detail/detail.h"
 #include "simd/memory_page.h"
 #include "simd/simd.h"
+#include "trait/concept_traits.h"
 
 #include <cstddef>
 
@@ -10,11 +11,7 @@ namespace base::detail {
 
 template <typename T, OperationType FindType, bool IgnoreSize>
 requires (
-    (
-        std::is_same_v<std::remove_const_t<T>, char> ||
-        std::is_same_v<std::remove_const_t<T>, signed char> ||
-        std::is_same_v<std::remove_const_t<T>, unsigned char>
-    ) &&
+    is_char_type<std::remove_const_t<T>> &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 [[nodiscard]]
@@ -24,11 +21,7 @@ T* find_chr(
 
 template <typename T, size_t N, OperationType FindType, bool IgnoreSize>
 requires (
-    (
-        std::is_same_v<std::remove_const_t<T>, char> ||
-        std::is_same_v<std::remove_const_t<T>, signed char> ||
-        std::is_same_v<std::remove_const_t<T>, unsigned char>
-    ) &&
+    is_char_type<std::remove_const_t<T>> &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 T* find_brk(
@@ -37,11 +30,7 @@ T* find_brk(
 
 template <typename T, OperationType FindType, size_t Bits, size_t Size>
 requires (
-    (
-        std::is_same_v<std::remove_const_t<T>, char> ||
-        std::is_same_v<std::remove_const_t<T>, signed char> ||
-        std::is_same_v<std::remove_const_t<T>, unsigned char>
-    ) &&
+    is_char_type<std::remove_const_t<T>> &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 [[nodiscard]]
@@ -52,11 +41,7 @@ bool find_chr_in_block(
 template <
     typename T, size_t N, OperationType FindType, size_t Bits, size_t Size
 > requires (
-    (
-        std::is_same_v<std::remove_const_t<T>, char> ||
-        std::is_same_v<std::remove_const_t<T>, signed char> ||
-        std::is_same_v<std::remove_const_t<T>, unsigned char>
-    ) &&
+    is_char_type<std::remove_const_t<T>> &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 [[nodiscard]]
@@ -70,11 +55,7 @@ bool find_brk_in_block(
 
 template <typename T, OperationType FindType, bool IgnoreSize>
 requires (
-    (
-        std::is_same_v<std::remove_const_t<T>, char> ||
-        std::is_same_v<std::remove_const_t<T>, signed char> ||
-        std::is_same_v<std::remove_const_t<T>, unsigned char>
-    ) &&
+    is_char_type<std::remove_const_t<T>> &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 inline T* find_chr(
@@ -130,11 +111,7 @@ inline T* find_chr(
 
 template <typename T, size_t N, OperationType FindType, bool IgnoreSize>
 requires (
-    (
-        std::is_same_v<std::remove_const_t<T>, char> ||
-        std::is_same_v<std::remove_const_t<T>, signed char> ||
-        std::is_same_v<std::remove_const_t<T>, unsigned char>
-    ) &&
+    is_char_type<std::remove_const_t<T>> &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 inline T* find_brk(
@@ -196,11 +173,7 @@ inline T* find_brk(
 
 template <typename T, OperationType FindType, size_t Bits, size_t Size>
 requires (
-    (
-        std::is_same_v<std::remove_const_t<T>, char> ||
-        std::is_same_v<std::remove_const_t<T>, signed char> ||
-        std::is_same_v<std::remove_const_t<T>, unsigned char>
-    ) &&
+    is_char_type<std::remove_const_t<T>> &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 inline bool find_chr_in_block(
@@ -259,11 +232,7 @@ inline bool find_chr_in_block(
 template <
     typename T, size_t N, OperationType FindType, size_t Bits, size_t Size
 > requires (
-    (
-        std::is_same_v<std::remove_const_t<T>, char> ||
-        std::is_same_v<std::remove_const_t<T>, signed char> ||
-        std::is_same_v<std::remove_const_t<T>, unsigned char>
-    ) &&
+    is_char_type<std::remove_const_t<T>> &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 inline bool find_brk_in_block(
