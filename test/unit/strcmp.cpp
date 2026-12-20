@@ -26,15 +26,14 @@ TEST(strcmp, EqualStringsRuntime) {
 
 TEST(strcmp, EqualStringsDifferentPointersConsteval) {
     constexpr const char X1[] = "abc";
-    constexpr const char X2[sizeof(X1)] = { 'a', 'b', 'c', '\0' };
+    constexpr const char X2[] = { 'a', 'b', 'c', '\0' };
     REQUIRE_NE(+X1, +X2);
     CHECK_EQ(base::strcmp(X1, X2), 0);
 }
 
 TEST(strcmp, EqualStringsDifferentPointersRuntime) {
     const char x1[] = "abc";
-    char x2[sizeof(x1)];
-    base::memcpy(x2, x1, sizeof(x1));
+    char x2[sizeof(x1)]; base::memcpy(x2, x1, sizeof(x1));
     REQUIRE_NE(+x1, +x2);
     CHECK_EQ(base::strcmp(x1, x2), 0);
 }

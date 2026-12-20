@@ -26,15 +26,14 @@ TEST(strncmp, EqualStringsRuntime) {
 
 TEST(strncmp, EqualStringsDifferentPointersConsteval) {
     constexpr const char X1[] = "abc";
-    constexpr const char X2[sizeof(X1)] = { 'a', 'b', 'c', '\0' };
+    constexpr const char X2[] = { 'a', 'b', 'c', '\0' };
     REQUIRE_NE(+X1, +X2);
     CHECK_EQ(base::strncmp(X1, X2, 4), 0);
 }
 
 TEST(strncmp, EqualStringsDifferentPointersRuntime) {
     const char x1[] = "abc";
-    char x2[sizeof(x1)];
-    base::memcpy(x2, x1, sizeof(x1));
+    char x2[sizeof(x1)]; base::memcpy(x2, x1, sizeof(x1));
     REQUIRE_NE(+x1, +x2);
     CHECK_EQ(base::strncmp(x1, x2, 4), 0);
 }
@@ -181,4 +180,100 @@ TEST(strncmp, LongStrings) {
     CHECK_EQ(base::strncmp(x1, x2, SIZE), 0);
     base::free<char[]>(x1, SIZE);
     base::free<char[]>(x2, SIZE);
+}
+
+TEST(strncmp, ZeroLenghtConsteval) {
+    CHECK_EQ(base::strncmp("abc", "xyz", 0), 0);
+}
+
+TEST(strncmp, ZeroLenghtRuntime) {
+    const char* volatile const x1 = "abc";
+    const char* volatile const x2 = "xyz";
+    CHECK_EQ(base::strncmp(x1, x2, 0), 0);
+}
+
+TEST(strncmp, ZeroLenghtEqualStringsConsteval) {
+    CHECK_EQ(base::strncmp("abc", "abc", 0), 0);
+}
+
+TEST(strncmp, ZeroLenghtEqualStringsRuntime) {
+    const char* volatile const x1 = "abc";
+    const char* volatile const x2 = "abc";
+    CHECK_EQ(base::strncmp(x1, x2, 0), 0);
+}
+
+TEST(strncmp, EqualNonStringBuffersConsteval) {
+    constexpr const char X1[] = { 'a', 'b', 'c' };
+    constexpr const char X2[] = { 'a', 'b', 'c' };
+    REQUIRE_NE(+X1, +X2);
+    CHECK_EQ(base::strncmp(X1, X2, 3), 0);
+}
+
+TEST(strncmp, EqualNonStringBuffersRuntime) {
+    const char x1[] = { 'a', 'b', 'c' };
+    char x2[sizeof(x1)]; base::memcpy(x2, x1, sizeof(x1));
+    REQUIRE_NE(+x1, +x2);
+    CHECK_EQ(base::strncmp(x1, x2, 3), 0);
+}
+
+TEST(strncmp, DiffAfterBorderConsteval) {
+    constexpr const char* const X1 = "abc";
+    constexpr const char* const X2 = "axc";
+    CHECK_EQ(base::strncmp(X1, X2, 1), 0);
+}
+
+TEST(strncmp, DiffAfterBorderRuntime) {
+    const char* volatile const x1 = "abc";
+    const char* volatile const x2 = "axc";
+    CHECK_EQ(base::strncmp(x1, x2, 1), 0);
+}
+
+TEST(strncmp, DiffOnBorderConsteval) {
+    constexpr const char* const X1 = "abc";
+    constexpr const char* const X2 = "axc";
+    CHECK_NE(base::strncmp(X1, X2, 2), 0);
+}
+
+TEST(strncmp, DiffOnBorderRuntime) {
+    const char* volatile const x1 = "abc";
+    const char* volatile const x2 = "axc";
+    CHECK_NE(base::strncmp(x1, x2, 2), 0);
+}
+
+TEST(strncmp, TooLittleLengthConsteval) {
+    constexpr const char* const X1 = "abcdef";
+    constexpr const char* const X2 = "abcxyz";
+    CHECK_EQ(base::strncmp(X1, X2, 3), 0);
+}
+
+TEST(strncmp, TooLittleLengthRuntime) {
+    const char* volatile const x1 = "abcdef";
+    const char* volatile const x2 = "abcxyz";
+    CHECK_EQ(base::strncmp(x1, x2, 3), 0);
+}
+
+TEST(strncmp, TooLargeLengthConsteval) {
+    constexpr const char* const X1 = "abc";
+    constexpr const char* const X2 = "abc";
+    CHECK_EQ(base::strncmp(X1, X2, 16), 0);
+}
+
+TEST(strncmp, TooLargeLengthRuntime) {
+    const char* volatile const x1 = "abc";
+    const char* volatile const x2 = "abc";
+    CHECK_EQ(base::strncmp(x1, x2, 16), 0);
+}
+
+TEST(strncmp, DifferentStringLengthConsteval) {
+    constexpr const char* const X1 = "abc";
+    constexpr const char* const X2 = "ab";
+    CHECK_EQ(base::strncmp(X1, X2, 2), 0);
+    CHECK_NE(base::strncmp(X1, X2, 3), 0);
+}
+
+TEST(strncmp, DifferentStringLengthRuntime) {
+    const char* volatile const x1 = "abc";
+    const char* volatile const x2 = "ab";
+    CHECK_EQ(base::strncmp(x1, x2, 2), 0);
+    CHECK_NE(base::strncmp(x1, x2, 3), 0);
 }
