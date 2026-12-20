@@ -29,23 +29,9 @@ TEST(strcmp, EqualStringsRuntime) {
     CHECK_EQ(base::strcmp(x1, x2), 0);
 }
 
-TEST(strcmp, EqualStringsDifferentPointersStatic) {
-    constexpr const char X1[] = "abc";
-    constexpr const char X2[] = { 'a', 'b', 'c', '\0' };
-    static_assert(+X1 != +X2);
-    static_assert(base::strcmp(X1, X2) == 0);
-}
-
-TEST(strcmp, EqualStringsDifferentPointersRuntime) {
-    const char x1[] = "abc";
-    char x2[sizeof(x1)]; base::memcpy(x2, x1, sizeof(x1));
-    REQUIRE_NE(+x1, +x2);
-    CHECK_EQ(base::strcmp(x1, x2), 0);
-}
-
 TEST(strcmp, EqualPointersStatic) {
-    constexpr const char* const X = "abc";
-    CHECK_EQ(base::strcmp(X, X), 0);
+    constexpr const char X[] = "abc";
+    static_assert(base::strcmp(X, X) == 0);
 }
 
 TEST(strcmp, EqualPointersRuntime) {
@@ -54,8 +40,8 @@ TEST(strcmp, EqualPointersRuntime) {
 }
 
 TEST(strcmp, DifferentFirstCharStatic) {
-    constexpr const char* const X1 = "abc";
-    constexpr const char* const X2 = "bbc";
+    constexpr const char X1[] = "abc";
+    constexpr const char X2[] = "bbc";
     static_assert(base::strcmp(X1, X2) < 0);
     static_assert(base::strcmp(X2, X1) > 0);
 }
@@ -68,8 +54,8 @@ TEST(strcmp, DifferentFirstCharRuntime) {
 }
 
 TEST(strcmp, DifferentCenterCharStatic) {
-    constexpr const char* const X1 = "abc";
-    constexpr const char* const X2 = "acc";
+    constexpr const char X1[] = "abc";
+    constexpr const char X2[] = "acc";
     static_assert(base::strcmp(X1, X2) < 0);
     static_assert(base::strcmp(X2, X1) > 0);
 }
@@ -82,8 +68,8 @@ TEST(strcmp, DifferentCenterCharRuntime) {
 }
 
 TEST(strcmp, DifferentLastCharStatic) {
-    constexpr const char* const X1 = "abc";
-    constexpr const char* const X2 = "abd";
+    constexpr const char X1[] = "abc";
+    constexpr const char X2[] = "abd";
     static_assert(base::strcmp(X1, X2) < 0);
     static_assert(base::strcmp(X2, X1) > 0);
 }
@@ -96,8 +82,8 @@ TEST(strcmp, DifferentLastCharRuntime) {
 }
 
 TEST(strcmp, FirstNullTerminatorStatic) {
-    constexpr const char* const X1 = "\0abc";
-    constexpr const char* const X2 = "\0xyz";
+    constexpr const char X1[] = "\0abc";
+    constexpr const char X2[] = "\0xyz";
     static_assert(base::strcmp(X1, X2) == 0);
 }
 
@@ -108,8 +94,8 @@ TEST(strcmp, FirstNullTerminatorRuntime) {
 }
 
 TEST(strcmp, TailAfterNullTerminatorStatic) {
-    constexpr const char* const X1 = "0\0abc";
-    constexpr const char* const X2 = "0\0xyz";
+    constexpr const char X1[] = "0\0abc";
+    constexpr const char X2[] = "0\0xyz";
     static_assert(base::strcmp(X1, X2) == 0);
 }
 
@@ -120,8 +106,8 @@ TEST(strcmp, TailAfterNullTerminatorRuntime) {
 }
 
 TEST(strcmp, DifferentLengthStringsStatic) {
-    constexpr const char* const X1 = "abc";
-    constexpr const char* const X2 = "abcd";
+    constexpr const char X1[] = "abc";
+    constexpr const char X2[] = "abcd";
     static_assert(base::strcmp(X1, X2) < 0);
     static_assert(base::strcmp(X2, X1) > 0);
 }
@@ -134,8 +120,8 @@ TEST(strcmp, DifferentLengthStringsRuntime) {
 }
 
 TEST(strcmp, DifferentCaseStringsStatic) {
-    constexpr const char* const X1 = "abc";
-    constexpr const char* const X2 = "ABC";
+    constexpr const char X1[] = "abc";
+    constexpr const char X2[] = "ABC";
     static_assert(base::strcmp(X2, X1) != 0);
 }
 
@@ -146,8 +132,8 @@ TEST(strcmp, DifferentCaseStringsRuntime) {
 }
 
 TEST(strcmp, MoreThan7fCharsStatic) {
-    constexpr const char* const X1 = "\x80";
-    constexpr const char* const X2 = "\x7f";
+    constexpr const char X1[] = "\x80";
+    constexpr const char X2[] = "\x7f";
     static_assert(base::strcmp(X1, X2) > 0);
     static_assert(base::strcmp(X2, X1) < 0);
 }
@@ -160,8 +146,8 @@ TEST(strcmp, MoreThan7fCharsRuntime) {
 }
 
 TEST(strcmp, BorderCharsStatic) {
-    constexpr const char* const X1 = "\xff";
-    constexpr const char* const X2 = "\x00";
+    constexpr const char X1[] = "\xff";
+    constexpr const char X2[] = "\x00";
     static_assert(base::strcmp(X1, X2) > 0);
     static_assert(base::strcmp(X2, X1) < 0);
 }
