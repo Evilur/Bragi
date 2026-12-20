@@ -5,7 +5,9 @@
 #include "unit/strhelper.h"
 
 TEST(strcmp, EmptyStringsConsteval) {
-    CHECK_EQ(base::strcmp("", ""), 0);
+    constexpr const char X1[] = "";
+    constexpr const char X2[] = { '\0' };
+    CHECK_EQ(base::strcmp(X1, X2), 0);
 }
 
 TEST(strcmp, EmptyStringsRuntime) {
