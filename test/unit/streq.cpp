@@ -1,4 +1,3 @@
-#include "base/memory.h"
 #include "base/new.h"
 #include "base/string.h"
 #include "core/test.h"
@@ -17,7 +16,10 @@ TEST(streq, EmptyStringsRuntime) {
 }
 
 TEST(streq, EqualStringsStatic) {
-    CHECK_EQ(base::streq("abc", "abc"), true);
+    constexpr const char X1[] = "abc";
+    constexpr const char X2[] = { 'a', 'b', 'c', '\0' };
+    static_assert(+X1 != +X2);
+    static_assert(base::streq(X1, X2));
 }
 
 TEST(streq, EqualStringsRuntime) {
@@ -26,22 +28,8 @@ TEST(streq, EqualStringsRuntime) {
     CHECK_EQ(base::streq(x1, x2), true);
 }
 
-TEST(streq, EqualStringsDifferentPointersStatic) {
-    constexpr const char X1[] = "abc";
-    constexpr const char X2[] = { 'a', 'b', 'c', '\0' };
-    REQUIRE_NE(+X1, +X2);
-    static_assert(base::streq(X1, X2));
-}
-
-TEST(streq, EqualStringsDifferentPointersRuntime) {
-    const char x1[] = "abc";
-    char x2[sizeof(x1)]; base::memcpy(x2, x1, sizeof(x1));
-    REQUIRE_NE(+x1, +x2);
-    CHECK_EQ(base::streq(x1, x2), true);
-}
-
 TEST(streq, EqualPointersStatic) {
-    constexpr const char* const X = "abc";
+    constexpr const char X[] = "abc";
     static_assert(base::streq(X, X));
 }
 
@@ -51,8 +39,8 @@ TEST(streq, EqualPointersRuntime) {
 }
 
 TEST(streq, DifferentFirstCharStatic) {
-    constexpr const char* const X1 = "abc";
-    constexpr const char* const X2 = "bbc";
+    constexpr const char X1[] = "abc";
+    constexpr const char X2[] = "bbc";
     static_assert(!base::streq(X1, X2));
     static_assert(!base::streq(X2, X1));
 }
@@ -65,8 +53,8 @@ TEST(streq, DifferentFirstCharRuntime) {
 }
 
 TEST(streq, DifferentCenterCharStatic) {
-    constexpr const char* const X1 = "abc";
-    constexpr const char* const X2 = "acc";
+    constexpr const char X1[] = "abc";
+    constexpr const char X2[] = "acc";
     static_assert(!base::streq(X1, X2));
     static_assert(!base::streq(X2, X1));
 }
@@ -79,8 +67,8 @@ TEST(streq, DifferentCenterCharRuntime) {
 }
 
 TEST(streq, DifferentLastCharStatic) {
-    constexpr const char* const X1 = "abc";
-    constexpr const char* const X2 = "abd";
+    constexpr const char X1[] = "abc";
+    constexpr const char X2[] = "abd";
     static_assert(!base::streq(X1, X2));
     static_assert(!base::streq(X2, X1));
 }
@@ -93,8 +81,8 @@ TEST(streq, DifferentLastCharRuntime) {
 }
 
 TEST(streq, FirstNullTerminatorStatic) {
-    constexpr const char* const X1 = "\0abc";
-    constexpr const char* const X2 = "\0xyz";
+    constexpr const char X1[] = "\0abc";
+    constexpr const char X2[] = "\0xyz";
     static_assert(base::streq(X1, X2));
 }
 
@@ -105,8 +93,8 @@ TEST(streq, FirstNullTerminatorRuntime) {
 }
 
 TEST(streq, TailAfterNullTerminatorStatic) {
-    constexpr const char* const X1 = "0\0abc";
-    constexpr const char* const X2 = "0\0xyz";
+    constexpr const char X1[] = "0\0abc";
+    constexpr const char X2[] = "0\0xyz";
     static_assert(base::streq(X1, X2));
 }
 
@@ -117,8 +105,8 @@ TEST(streq, TailAfterNullTerminatorRuntime) {
 }
 
 TEST(streq, DifferentLengthStringsStatic) {
-    constexpr const char* const X1 = "abc";
-    constexpr const char* const X2 = "abcd";
+    constexpr const char X1[] = "abc";
+    constexpr const char X2[] = "abcd";
     static_assert(!base::streq(X1, X2));
     static_assert(!base::streq(X2, X1));
 }
@@ -131,9 +119,9 @@ TEST(streq, DifferentLengthStringsRuntime) {
 }
 
 TEST(streq, DifferentCaseStringsStatic) {
-    constexpr const char* const X1 = "abc";
-    constexpr const char* const X2 = "ABC";
-    static_assert(!base::streq(X1, X2));
+    constexpr const char X1[] = "abc";
+    constexpr const char X2[] = "ABC";
+    static_assert(!base::streq(X2, X1));
 }
 
 TEST(streq, DifferentCaseStringsRuntime) {
@@ -143,8 +131,8 @@ TEST(streq, DifferentCaseStringsRuntime) {
 }
 
 TEST(streq, MoreThan7fCharsStatic) {
-    constexpr const char* const X1 = "\x80";
-    constexpr const char* const X2 = "\x7f";
+    constexpr const char X1[] = "\x80";
+    constexpr const char X2[] = "\x7f";
     static_assert(!base::streq(X1, X2));
     static_assert(!base::streq(X2, X1));
 }
@@ -157,8 +145,8 @@ TEST(streq, MoreThan7fCharsRuntime) {
 }
 
 TEST(streq, BorderCharsStatic) {
-    constexpr const char* const X1 = "\xff";
-    constexpr const char* const X2 = "\x00";
+    constexpr const char X1[] = "\xff";
+    constexpr const char X2[] = "\x00";
     static_assert(!base::streq(X1, X2));
     static_assert(!base::streq(X2, X1));
 }
