@@ -11,42 +11,42 @@ namespace base::detail {
 
 template <typename T, OperationType FindType, bool IgnoreSize>
 requires (
-    is_char_type<std::remove_const_t<T>> &&
+    is_char_type<T> &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 [[nodiscard]]
 T* find_chr(
-    const T* ptr, T c, [[maybe_unused]] size_t size = 0
+    T* ptr, T c, [[maybe_unused]] size_t size = 0
 ) noexcept;
 
 template <typename T, size_t N, OperationType FindType, bool IgnoreSize>
 requires (
-    is_char_type<std::remove_const_t<T>> &&
+    is_char_type<T> &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 T* find_brk(
-    const T* ptr, const T (&brk)[N], [[maybe_unused]] size_t size = 0
+    T* ptr, const T (&brk)[N], [[maybe_unused]] size_t size = 0
 ) noexcept;
 
 template <typename T, OperationType FindType, size_t Bits, size_t Size>
 requires (
-    is_char_type<std::remove_const_t<T>> &&
+    is_char_type<T> &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 [[nodiscard]]
 bool find_chr_in_block(
-    const T*& ptr, T c, size_t& room, const T*& result
+    T*& ptr, T c, size_t& room, T*& result
 ) noexcept;
 
 template <
     typename T, size_t N, OperationType FindType, size_t Bits, size_t Size
 > requires (
-    is_char_type<std::remove_const_t<T>> &&
+    is_char_type<T> &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 [[nodiscard]]
 bool find_brk_in_block(
-    const T*& ptr, const T (&brk)[N], size_t& room, const T*& result
+    T*& ptr, const T (&brk)[N], size_t& room, T*& result
 ) noexcept;
 
 /********************/
@@ -55,11 +55,11 @@ bool find_brk_in_block(
 
 template <typename T, OperationType FindType, bool IgnoreSize>
 requires (
-    is_char_type<std::remove_const_t<T>> &&
+    is_char_type<T> &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 inline T* find_chr(
-    const T* ptr, const T c, [[maybe_unused]] size_t size
+    T* ptr, const T c, [[maybe_unused]] size_t size
 ) noexcept {
     static_assert(FindType != OperationType::MEMORY || !IgnoreSize,
                   "Size required");
@@ -111,11 +111,11 @@ inline T* find_chr(
 
 template <typename T, size_t N, OperationType FindType, bool IgnoreSize>
 requires (
-    is_char_type<std::remove_const_t<T>> &&
+    is_char_type<T> &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 inline T* find_brk(
-    const T* ptr, const T (&brk)[N], [[maybe_unused]] size_t size
+    T* ptr, const T (&brk)[N], [[maybe_unused]] size_t size
 ) noexcept {
     static_assert(FindType != OperationType::MEMORY || !IgnoreSize,
                   "Size required");
@@ -173,11 +173,11 @@ inline T* find_brk(
 
 template <typename T, OperationType FindType, size_t Bits, size_t Size>
 requires (
-    is_char_type<std::remove_const_t<T>> &&
+    is_char_type<T> &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 inline bool find_chr_in_block(
-    const T*& ptr, const T c, size_t& room, const T*& result
+    T*& ptr, const T c, size_t& room, T*& result
 ) noexcept {
     /* Get the SIMD wrapper and its register types */
     using simd_t = Simd<Bits>;
@@ -232,11 +232,11 @@ inline bool find_chr_in_block(
 template <
     typename T, size_t N, OperationType FindType, size_t Bits, size_t Size
 > requires (
-    is_char_type<std::remove_const_t<T>> &&
+    is_char_type<T> &&
     (FindType == OperationType::STRING || FindType == OperationType::MEMORY)
 )
 inline bool find_brk_in_block(
-    const T*& ptr, const T (&brk)[N], size_t& room, const T*& result
+    T*& ptr, const T (&brk)[N], size_t& room, T*& result
 ) noexcept {
     /* Get the SIMD wrapper and its register types */
     using simd_t = Simd<Bits>;

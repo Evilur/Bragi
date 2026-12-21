@@ -53,26 +53,24 @@ constexpr size_t strlen(const char* string) noexcept;
 constexpr size_t strnlen(const char* string, size_t length) noexcept;
 
 template <typename T>
-requires (is_char_type<std::remove_const_t<T>>)
+requires (is_char_type<T>)
 [[nodiscard]]
-constexpr T* strchr(const T* string, T c) noexcept;
+constexpr T* strchr(T* string, T c) noexcept;
 
 template <typename T>
-requires (is_char_type<std::remove_const_t<T>>)
+requires (is_char_type<T>)
 [[nodiscard]]
-constexpr T* strnchr(const T* string, size_t length, T c) noexcept;
+constexpr T* strnchr(T* string, size_t length, T c) noexcept;
 
 template <typename T, size_t N>
-requires (is_char_type<std::remove_const_t<T>>)
+requires (is_char_type<T>)
 [[nodiscard]]
-constexpr T* strpbrk(const T* string, const T (&brk)[N]) noexcept;
+constexpr T* strpbrk(T* string, const T (&brk)[N]) noexcept;
 
 template <typename T, size_t N>
-requires (is_char_type<std::remove_const_t<T>>)
+requires (is_char_type<T>)
 [[nodiscard]]
-constexpr T* strnpbrk(
-    const T* string, size_t length, const T (&brk)[N]
-) noexcept;
+constexpr T* strnpbrk(T* string, size_t length, const T (&brk)[N]) noexcept;
 
 template <typename T>
 [[nodiscard]]
@@ -297,8 +295,8 @@ noexcept {
 }
 
 template <typename T>
-requires (is_char_type<std::remove_const_t<T>>)
-constexpr T* strchr(const T* string, const T c) noexcept {
+requires (is_char_type<T>)
+constexpr T* strchr(T* string, const T c) noexcept {
     if consteval {
         for (;; ++string) {
             if (*string == c) return string;
@@ -312,8 +310,8 @@ constexpr T* strchr(const T* string, const T c) noexcept {
 }
 
 template <typename T>
-requires (is_char_type<std::remove_const_t<T>>)
-constexpr T* strnchr(const T* string, size_t length, const T c) noexcept {
+requires (is_char_type<T>)
+constexpr T* strnchr(T* string, size_t length, const T c) noexcept {
     if consteval {
         for (; length > 0; ++string, --length) {
             if (*string == c) return string;
@@ -328,8 +326,8 @@ constexpr T* strnchr(const T* string, size_t length, const T c) noexcept {
 }
 
 template <typename T, size_t N>
-requires (is_char_type<std::remove_const_t<T>>)
-constexpr T* strpbrk(const T* string, const T (&brk)[N]) noexcept {
+requires (is_char_type<T>)
+constexpr T* strpbrk(T* string, const T (&brk)[N]) noexcept {
     if consteval {
         for (;; ++string) {
             if (*string == '\0') return nullptr;
@@ -345,8 +343,8 @@ constexpr T* strpbrk(const T* string, const T (&brk)[N]) noexcept {
 }
 
 template <typename T, size_t N>
-requires (is_char_type<std::remove_const_t<T>>)
-constexpr T* strnpbrk(const T* string, size_t length, const T (&brk)[N])
+requires (is_char_type<T>)
+constexpr T* strnpbrk(T* string, size_t length, const T (&brk)[N])
 noexcept {
     if consteval {
         for (; length > 0; ++string, --length) {
