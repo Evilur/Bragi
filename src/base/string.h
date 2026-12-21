@@ -286,7 +286,7 @@ noexcept {
     if consteval {
         if (length == 0) return 0;
         for (size_t i = 0; i < length; ++i)
-            if (*string == '\0') return i;
+            if (string[i] == '\0') return i;
         return length;
     } else {
         const char* const string_end = detail::find_chr<
