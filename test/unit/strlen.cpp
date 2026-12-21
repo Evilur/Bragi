@@ -3,8 +3,8 @@
 #include "core/test.h"
 #include "unit/strhelper.h"
 
-TEST(strlen, EmptyStringConstexpr) {
-    CHECK_EQ(base::strlen(""), 0);
+TEST(strlen, EmptyStringStatic) {
+    static_assert(base::strlen("") == 0);
 }
 
 TEST(strlen, EmptyStringRuntime) {
@@ -12,8 +12,8 @@ TEST(strlen, EmptyStringRuntime) {
     CHECK_EQ(base::strlen(x), 0);
 }
 
-TEST(strlen, ShortStringConstexpr) {
-    CHECK_EQ(base::strlen("a"), 1);
+TEST(strlen, ShortStringStatic) {
+    static_assert(base::strlen("a") == 1);
 }
 
 TEST(strlen, ShortStringRuntime) {
@@ -21,8 +21,8 @@ TEST(strlen, ShortStringRuntime) {
     CHECK_EQ(base::strlen(x), 1);
 }
 
-TEST(strlen, DefaultStringConstexpr) {
-    CHECK_EQ(base::strlen("Hello"), 5);
+TEST(strlen, DefaultStringStatic) {
+    static_assert(base::strlen("Hello") == 5);
 }
 
 TEST(strlen, DefaultStringRuntime) {
@@ -30,8 +30,8 @@ TEST(strlen, DefaultStringRuntime) {
     CHECK_EQ(base::strlen(x), 5);
 }
 
-TEST(strlen, WithSpacesConstexpr) {
-    CHECK_EQ(base::strlen("Hello, World!"), 13);
+TEST(strlen, WithSpacesStatic) {
+    static_assert(base::strlen("Hello, World!") == 13);
 }
 
 TEST(strlen, WithSpacesRuntime) {
@@ -39,8 +39,8 @@ TEST(strlen, WithSpacesRuntime) {
     CHECK_EQ(base::strlen(x), 13);
 }
 
-TEST(strlen, SpacesOnlyConstexpr) {
-    CHECK_EQ(base::strlen("     "), 5);
+TEST(strlen, SpacesOnlyStatic) {
+    static_assert(base::strlen("     ") == 5);
 }
 
 TEST(strlen, SpacesOnlyRuntime) {
@@ -48,9 +48,9 @@ TEST(strlen, SpacesOnlyRuntime) {
     CHECK_EQ(base::strlen(x), 5);
 }
 
-TEST(strlen, SpecialCharsConstexpr) {
-    CHECK_EQ(base::strlen("a\nb"), 3);
-    CHECK_EQ(base::strlen("a\tb"), 3);
+TEST(strlen, SpecialCharsStatic) {
+    static_assert(base::strlen("a\nb") == 3);
+    static_assert(base::strlen("a\tb") == 3);
 }
 
 TEST(strlen, SpecialCharsRuntime) {
@@ -60,8 +60,8 @@ TEST(strlen, SpecialCharsRuntime) {
     CHECK_EQ(base::strlen(x2), 3);
 }
 
-TEST(strlen, StartWithNullTerminatorConstexpr) {
-    CHECK_EQ(base::strlen("\0abc"), 0);
+TEST(strlen, StartWithNullTerminatorStatic) {
+    static_assert(base::strlen("\0abc") == 0);
 }
 
 TEST(strlen, StartWithNullTerminatorRuntime) {
@@ -69,8 +69,8 @@ TEST(strlen, StartWithNullTerminatorRuntime) {
     CHECK_EQ(base::strlen(x), 0);
 }
 
-TEST(strlen, NullTerminatorInCenterConstexpr) {
-    CHECK_EQ(base::strlen("ab\0cd"), 2);
+TEST(strlen, NullTerminatorInCenterStatic) {
+    static_assert(base::strlen("ab\0cd") == 2);
 }
 
 TEST(strlen, NullTerminatorInCenterRuntime) {
@@ -78,8 +78,8 @@ TEST(strlen, NullTerminatorInCenterRuntime) {
     CHECK_EQ(base::strlen(x), 2);
 }
 
-TEST(strlen, MoreThat7fCharsConstexpr) {
-    CHECK_EQ(base::strlen("\x80\x81\x82"), 3);
+TEST(strlen, MoreThat7fCharsStatic) {
+    static_assert(base::strlen("\x80\x81\x82") == 3);
 }
 
 TEST(strlen, MoreThat7fCharsRuntime) {
@@ -87,8 +87,8 @@ TEST(strlen, MoreThat7fCharsRuntime) {
     CHECK_EQ(base::strlen(x), 3);
 }
 
-TEST(strlen, BorderCharsConstexpr) {
-    CHECK_EQ(base::strlen("\xff\xff\xff"), 3);
+TEST(strlen, BorderCharsStatic) {
+    static_assert(base::strlen("\xff\xff\xff") == 3);
 }
 
 TEST(strlen, BorderCharsRuntime) {
