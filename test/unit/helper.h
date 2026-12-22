@@ -4,11 +4,11 @@
 #include <cstdint>
 #include <cstdlib>
 
-namespace strhelper {
+namespace helper {
 
-inline void generate_string (char* buffer, size_t size) noexcept;
+inline void generate_string(char* buffer, size_t size) noexcept;
 
-inline void generate_string (char* buffer, const size_t size) noexcept {
+inline void generate_string(char* buffer, const size_t size) noexcept {
     static constexpr const char* const CHUNKS[] = {
         "abc", "ABC", "xyz", "XYZ", "Hello, World!",
         "1", "2", "3", "4", "5", "6", "7", "8", "9", "0",
@@ -38,4 +38,4 @@ inline void generate_string (char* buffer, const size_t size) noexcept {
     *buffer = '\0';
 };
 
-}  // namespace strhelper
+}  // namespace helper
